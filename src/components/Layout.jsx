@@ -1,11 +1,16 @@
 import { Link } from 'react-router-dom';
 import { CoinIcon } from './QuestIcons';
 
-export function Layout({ children, showStep, totalSteps = 5 }) {
+export function Layout({
+  children,
+  showStep,
+  totalSteps = 5,
+  maxWidthClass = 'max-w-3xl',
+}) {
   return (
     <div className="min-h-screen bg-quest-grid flex flex-col">
       {/* Minimal header */}
-      <header className="w-full max-w-4xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+      <header className="w-full max-w-5xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
         <Link
           to="/"
           className="inline-flex items-center gap-2 font-black text-xl tracking-tight text-navy hover:opacity-80 transition-opacity"
@@ -23,7 +28,7 @@ export function Layout({ children, showStep, totalSteps = 5 }) {
         )}
       </header>
 
-      <main className="flex-1 flex flex-col justify-center w-full max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+      <main className={`flex-1 flex flex-col justify-center w-full ${maxWidthClass} mx-auto px-4 sm:px-6 py-4 sm:py-8`}>
         {children}
       </main>
     </div>

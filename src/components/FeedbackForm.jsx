@@ -6,6 +6,7 @@ import { Button } from './Button';
 export function FeedbackForm({
   onSubmitFinish,
   onStartAnother,
+  onSelectOutcome,
   alreadySubmitted = false,
 }) {
   const [selectedOption, setSelectedOption] = useState('');
@@ -42,6 +43,7 @@ export function FeedbackForm({
               aria-checked={isSelected}
               onClick={() => {
                 setSelectedOption(option.id);
+                if (onSelectOutcome) onSelectOutcome(option.id);
                 if (error) setError('');
               }}
               whileHover={{ y: -1 }}

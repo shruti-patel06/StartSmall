@@ -56,6 +56,7 @@ export function TaskEntryPage() {
       rescueUsed: false,
       singleTabClean: true,
       earnedTileResult: null,
+      rideTelemetry: null,
       feedbackSubmitted: false,
     });
     trackEvent(EXPERIMENT_EVENTS.TASK_SUBMITTED);

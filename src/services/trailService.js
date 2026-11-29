@@ -54,8 +54,9 @@ export function getCampName(campIndex) {
  * @returns {{ tiles: Tile[], camps: number, createdAt: string }}
  */
 export function getTrail() {
-  const fallback = { tiles: [], camps: 0, createdAt: new Date().toISOString() };
-  return getJSON(TRAIL_KEY, fallback, 'localStorage');
+  const fallback = { tiles: [], camps: 0, totalPoints: 0, createdAt: new Date().toISOString() };
+  const data = getJSON(TRAIL_KEY, fallback, 'localStorage');
+  return { totalPoints: 0, ...data };
 }
 
 export function saveTrail(trail) {
@@ -113,15 +114,60 @@ export function pickTileType(signals = {}) {
 }
 
 /**
+ * Calculates session bike-climb points from telemetry + feedback outcome.
+ */
+export function calculateRideScore({
+  peakAltitude = 0,
+  checkpointsReached = 0,
+  stopsCount = 0,
+  overtimeSeconds = 0,
+  singleTabClean = true,
+  feedbackResponse = '',
+} = {}) {
+  const climbPts = Math.round(Math.min(100, Math.max(0, peakAltitude)) * 1.5);
+  const checkpointPts = checkpointsReached * 30;
+  const flowPts = Math.min(120, Math.floor(overtimeSeconds / 15) * 10);
+  const singleTabPts = singleTabClean && peakAltitude >= 20 ? 30 : 0;
+  const stopPenalty = Math.min(climbPts, stopsCount * 10);
+
+  let outcomePts = 0;
+  let outcomeZone = 'climbing';
+  if (feedbackResponse === 'completed_small_task') {
+    outcomePts = 100;
+    outcomeZone = 'saturated';
+  } else if (feedbackResponse === 'made_some_progress') {
+    outcomePts = 50;
+    outcomeZone = peakAltitude >= 95 ? 'saturated' : 'climbing';
+  } else if (feedbackResponse === 'got_distracted_or_stuck') {
+    outcomePts = 15;
+    outcomeZone = 'downhill';
+  }
+
+  const totalPoints = Math.max(
+    10,
+    climbPts + checkpointPts + flowPts + singleTabPts + outcomePts - stopPenalty
+  );
+
+  return {
+    totalPoints,
+    climbPts,
+    checkpointPts,
+    flowPts,
+    singleTabPts,
+    stopPenalty,
+    outcomePts,
+    outcomeZone,
+  };
+}
+
+/**
  * Adds a new tile to the trail after a completed session.
- * Returns the new tile and whether a camp milestone was reached.
- *
- * @param {{ flowOvertime?: boolean, rescueUsed?: boolean, fullDuration?: boolean, singleTabClean?: boolean, survived60s?: boolean, taskCategory?: string }} sessionData
- * @returns {{ tile: object, newCamp: boolean, campName: string | null, trailLength: number }}
+ * Returns the new tile, camp milestone state, and updated score totals.
  */
 export function earnTile(sessionData = {}) {
   const trail = getTrail();
   const tileType = pickTileType(sessionData);
+  const sessionPoints = Number(sessionData.sessionPoints) || 0;
 
   const newTile = {
     type: tileType.id,
@@ -132,10 +178,12 @@ export function earnTile(sessionData = {}) {
     category: sessionData.taskCategory || 'general',
     singleTabClean: Boolean(sessionData.singleTabClean),
     flowOvertime: Boolean(sessionData.flowOvertime),
+    sessionPoints,
     sessionIndex: trail.tiles.length,
   };
 
   trail.tiles.push(newTile);
+  trail.totalPoints = (trail.totalPoints || 0) + sessionPoints;
 
   // Check camp milestone
   const prevCamps = Math.floor((trail.tiles.length - 1) / CAMP_INTERVAL);
@@ -151,6 +199,8 @@ export function earnTile(sessionData = {}) {
     newCamp,
     campName,
     trailLength: trail.tiles.length,
+    sessionPoints,
+    totalPoints: trail.totalPoints,
   };
 }
 
@@ -193,6 +243,7 @@ export function getTrailStats() {
   return {
     total,
     camps,
+    totalPoints: trail.totalPoints || 0,
     untilNextCamp,
     nextCampName,
     distribution,

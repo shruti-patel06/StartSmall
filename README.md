@@ -11,8 +11,8 @@ Built for the **Flagsmith Toggle Wars Hackathon (Track 01: Test Something Real)*
 1. **Landing (`/`)** — Explains the initiation gap, psychology behind starting small, interactive 3D feature cards, and a returning user's cumulative **Momentum Trail**.
 2. **Stage 1 · Task Entry (`/task`)** — Enter the avoided task and pick a category.
 3. **Stage 2 · Start Experience (`/start`)** — Flagsmith A/B split between a plain timer (`control`) and AI-personalized micro-steps + memory icebreaker (`guided`), plus a soundscape picker.
-4. **Stage 3 · Focus Sprint (`/focus`)** — 5-minute countdown timer with seamless Flow Overtime (`+MM:SS` count-up at `00:00`), 1-tap 15-second mid-sprint AI rescue, live **Single-Tab Tile Forge** (anti-multitasking without shame), shame-free tab-drift recovery, optional fullscreen lock, and Web Audio soundscapes (`brown_noise`, `lofi`, `binaural`, or `off`).
-5. **Stage 4–5 · Check-in & Completion (`/feedback`, `/complete`)** — Logs reflection to on-device memory, awards a unique terrain tile to your **Momentum Trail** (reaching Camp milestones every 5 tiles), and updates session count and streak.
+4. **Stage 3 · Focus Sprint (`/focus`)** — Clean side-by-side layout: 5-minute countdown timer + Flow Overtime (`+MM:SS` at `00:00`) + 15s AI rescue + Web Audio controls on the left, and a live **2D Mountain Cycling Graph** on the right tracking uphill climbs, 4 Flag Checkpoints, pause/drift Stops, Saturated Peak / Downhill states, and live points.
+5. **Stage 4–5 · Check-in & Completion (`/feedback`, `/complete`)** — Locks your final summit plateau (completed) or downhill descent (distracted/skipped), awards session points, plants terrain tiles onto your cumulative **Momentum Trail**, and updates your streak.
 
 ---
 
@@ -28,7 +28,7 @@ All 7 core capabilities are controlled by live Flagsmith flags (defined in `src/
 | `fullscreen_focus` | Boolean | Automatically enters fullscreen when the 5-minute timer starts. |
 | `study_music` | Multivariate | Sets the default Web Audio API focus soundscape (`off`, `brown_noise`, `lofi`, `binaural`). |
 | `adaptive_momentum` | Boolean / Multivariate | Controls Flow Overtime (`+MM:SS` at `00:00` without breaking focus), mid-sprint 15s AI rescue, and shame-free tab-drift recovery (`full`, `flow_only`, `rescue_only`, `off`). |
-| `momentum_trail` | Boolean | Controls the cumulative **Momentum Trail** landscape, Camp milestones every 5 tiles, and live Single-Tab Tile Forge anti-multitask boost. |
+| `momentum_trail` | Boolean | Enables the side-by-side **2D Mountain Cycling Graph** (uphill climb, checkpoint flags, stop markers, saturated peak / downhill outcome, points) and persistent **Momentum Trail** landscape. |
 
 ### Experimentation & Privacy Integrity
 - **Anonymous Identity:** Each browser gets a persistent UUID (`startsmall_user_id` in `localStorage`) — no login required.

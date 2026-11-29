@@ -1,10 +1,9 @@
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useFlags } from '@flagsmith/flagsmith/react';
 import { useSession } from '../context/SessionContext';
 import { FLAGS } from '../flagsmith/flags';
-import { getTrailStats } from '../services/trailService';
 import { Button } from '../components/Button';
 import { Quest3DCube, TiltCard3D } from '../components/Quest3D';
 import { MomentumTrailCard } from '../components/MomentumTrail';
@@ -78,11 +77,11 @@ const FEATURE_SHOWCASE = [
   },
   {
     flag: 'momentum_trail',
-    tag: 'Retention Loop',
-    title: 'Momentum Trail & Single-Tab Forge',
+    tag: '2D Bike Graph',
+    title: 'Mountain Ride Graph & Points',
     bg: 'bg-gold-light/40',
     description:
-      'Builds an ever-growing landscape of terrain tiles that never shrinks on missed days — using positive sunk cost, Camp milestones every 5 tiles, and a live single-tab rarity forge.',
+      'Side-by-side 2D cycling telemetry graph: pedal uphill past 4 Flag Checkpoints, log pause/drift stops, ride saturated summit peaks on completion or descend downhill if distracted, and earn points.',
   },
 ];
 
@@ -123,7 +122,6 @@ export function LandingPage() {
   const featureFlags = useFlags([FLAGS.MOMENTUM_TRAIL]);
   const trailFlag = featureFlags[FLAGS.MOMENTUM_TRAIL];
   const trailEnabled = !trailFlag?.id ? true : Boolean(trailFlag?.enabled);
-  const trailStats = useMemo(() => getTrailStats(), []);
 
   const handleStart = () => {
     ensureIdentity();
@@ -310,8 +308,8 @@ export function LandingPage() {
           </motion.div>
         </section>
 
-        {/* Returning User Pull: Live Momentum Trail waiting for them */}
-        {trailEnabled && trailStats.total > 0 && (
+        {/* Live Mountain Climb preview & returning user pull */}
+        {trailEnabled && (
           <section className="max-w-3xl mx-auto">
             <MomentumTrailCard />
           </section>

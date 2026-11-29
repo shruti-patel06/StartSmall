@@ -22,6 +22,7 @@ const INITIAL_SESSION = {
   rescueUsed: false,
   singleTabClean: true,
   earnedTileResult: null,
+  rideTelemetry: null,
   feedbackResponse: '',
   feedbackNote: '',
   feedbackSubmitted: false,
