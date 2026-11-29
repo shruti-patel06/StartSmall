@@ -3,6 +3,7 @@ import {
   microStepNoMemoryTemplate,
   microStepWithMemoryTemplate,
   icebreakerTemplate,
+  microRescueTemplate,
   formatSessionHistory,
 } from './templates';
 
@@ -63,6 +64,30 @@ export const PromptBuilder = {
       ],
       temperature: 0.75,
       max_tokens: 450,
+      response_format: { type: 'json_object' },
+    };
+  },
+
+  /**
+   * Builds the mid-sprint 15-second rescue payload when a user freezes during focus.
+   * @param {object} data - { taskText, category, currentStep, rescueCount }
+   */
+  microRescue({ taskText, category, currentStep = '', rescueCount = 0 }) {
+    const userPrompt = microRescueTemplate({
+      taskText,
+      category,
+      currentStep,
+      rescueCount,
+    });
+
+    return {
+      model: 'openai/gpt-oss-20b',
+      messages: [
+        { role: 'system', content: systemPromptTemplate() },
+        { role: 'user', content: userPrompt },
+      ],
+      temperature: 0.7,
+      max_tokens: 220,
       response_format: { type: 'json_object' },
     };
   },

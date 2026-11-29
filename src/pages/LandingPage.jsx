@@ -1,9 +1,13 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useFlags } from '@flagsmith/flagsmith/react';
 import { useSession } from '../context/SessionContext';
+import { FLAGS } from '../flagsmith/flags';
+import { getTrailStats } from '../services/trailService';
 import { Button } from '../components/Button';
 import { Quest3DCube, TiltCard3D } from '../components/Quest3D';
+import { MomentumTrailCard } from '../components/MomentumTrail';
 import {
   OverwhelmedStudentIllustration,
   BeforeAfterIllustration,
@@ -64,6 +68,22 @@ const FEATURE_SHOWCASE = [
     description:
       'Tests Guided Micro-Steps vs. Plain Timer on a 50/50 split, tracking focus_session_started and focus_session_completed with strict event deduplication.',
   },
+  {
+    flag: 'adaptive_momentum',
+    tag: 'Flow + Rescue',
+    title: 'Flow Overtime & 15s Rescue',
+    bg: 'bg-mint-light/50',
+    description:
+      'Solves the #1 Pomodoro flaw: never kills flow at 00:00 (flips to +MM:SS overtime), adds a 1-tap 15s AI panic rescue mid-sprint, and gives shame-free tab-drift recovery.',
+  },
+  {
+    flag: 'momentum_trail',
+    tag: 'Retention Loop',
+    title: 'Momentum Trail & Single-Tab Forge',
+    bg: 'bg-gold-light/40',
+    description:
+      'Builds an ever-growing landscape of terrain tiles that never shrinks on missed days — using positive sunk cost, Camp milestones every 5 tiles, and a live single-tab rarity forge.',
+  },
 ];
 
 const USE_CASES = [
@@ -99,6 +119,11 @@ export function LandingPage() {
   const [tipIndex, setTipIndex] = useState(0);
   const [coinPopKey, setCoinPopKey] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const featureFlags = useFlags([FLAGS.MOMENTUM_TRAIL]);
+  const trailFlag = featureFlags[FLAGS.MOMENTUM_TRAIL];
+  const trailEnabled = !trailFlag?.id ? true : Boolean(trailFlag?.enabled);
+  const trailStats = useMemo(() => getTrailStats(), []);
 
   const handleStart = () => {
     ensureIdentity();
@@ -279,11 +304,18 @@ export function LandingPage() {
                 🧠 Groq AI + On-Device Memory
               </span>
               <span className="bg-white border border-navy/15 rounded-full px-3 py-1">
-                🎛️ 5 Live Flagsmith Flags
+                🎛️ 7 Live Flagsmith Flags
               </span>
             </div>
           </motion.div>
         </section>
+
+        {/* Returning User Pull: Live Momentum Trail waiting for them */}
+        {trailEnabled && trailStats.total > 0 && (
+          <section className="max-w-3xl mx-auto">
+            <MomentumTrailCard />
+          </section>
+        )}
 
         {/* Section 1: Why It Matters */}
         <section id="psychology" className="space-y-8 scroll-mt-20">
@@ -346,50 +378,34 @@ export function LandingPage() {
               Every capability controlled by live Flagsmith flags
             </h2>
             <p className="text-sm sm:text-base text-navy-light">
-              Hover over any card to inspect the 5 production flags powering the
+              Hover over any card to inspect the 7 live Flagsmith flags powering the
               StartSmall experiment suite.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {FEATURE_SHOWCASE.map((item) => (
-              <TiltCard3D
-                key={item.flag}
-                className={`h-full ${item.bg} border-2 border-navy rounded-3xl p-6 shadow-[0_6px_0_#2D3436] space-y-3`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <code className="text-xs font-bold bg-white border border-navy/25 text-navy px-2.5 py-1 rounded-lg">
-                    {item.flag}
-                  </code>
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-navy-light">
-                    {item.tag}
-                  </span>
-                </div>
-                <h3 className="text-lg font-black text-navy">{item.title}</h3>
-                <p className="text-sm text-navy-light leading-relaxed">
-                  {item.description}
-                </p>
-              </TiltCard3D>
-            ))}
-
-            {/* 6th slot: 5-stage loop summary card */}
-            <TiltCard3D className="h-full bg-white border-2 border-navy rounded-3xl p-6 shadow-[0_6px_0_#2D3436] space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-block text-xs font-bold uppercase tracking-wider bg-navy text-white px-2.5 py-1 rounded-lg">
-                  5-Stage Loop
-                </span>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-navy-light">
-                  Zero Clutter
-                </span>
-              </div>
-              <h3 className="text-lg font-black text-navy">
-                Designed for momentum
-              </h3>
-              <p className="text-sm text-navy-light leading-relaxed">
-                1. Name Task → 2. Pick AI Micro-Step → 3. 5-Min Focus Sprint →
-                4. Quick Check-in → 5. Streak &amp; Memory Update.
-              </p>
-            </TiltCard3D>
+            {FEATURE_SHOWCASE.map((item, idx) => {
+              const spanFull = idx === FEATURE_SHOWCASE.length - 1 && FEATURE_SHOWCASE.length % 3 === 1;
+              return (
+                <TiltCard3D
+                  key={item.flag}
+                  className={`h-full ${spanFull ? 'md:col-span-2 lg:col-span-3' : ''} ${item.bg} border-2 border-navy rounded-3xl p-6 shadow-[0_6px_0_#2D3436] space-y-3`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <code className="text-xs font-bold bg-white border border-navy/25 text-navy px-2.5 py-1 rounded-lg">
+                      {item.flag}
+                    </code>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-navy-light">
+                      {item.tag}
+                    </span>
+                  </div>
+                  <h3 className="text-lg font-black text-navy">{item.title}</h3>
+                  <p className="text-sm text-navy-light leading-relaxed">
+                    {item.description}
+                  </p>
+                </TiltCard3D>
+              );
+            })}
           </div>
         </section>
 

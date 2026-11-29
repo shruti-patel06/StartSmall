@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { useFlags } from '@flagsmith/flagsmith/react';
 import { useSession } from '../context/SessionContext';
+import { FLAGS } from '../flagsmith/flags';
 import { EXPERIMENT_EVENTS } from '../constants/experimentEvents';
+import { getTrailStats } from '../services/trailService';
 import { Layout } from '../components/Layout';
 import { TaskInput } from '../components/TaskInput';
 import { CategorySelector } from '../components/CategorySelector';
@@ -11,6 +14,10 @@ import { Button } from '../components/Button';
 export function TaskEntryPage() {
   const navigate = useNavigate();
   const { session, updateSession, ensureIdentity, trackEvent } = useSession();
+  const featureFlags = useFlags([FLAGS.MOMENTUM_TRAIL]);
+  const trailFlag = featureFlags[FLAGS.MOMENTUM_TRAIL];
+  const trailEnabled = !trailFlag?.id ? true : Boolean(trailFlag?.enabled);
+  const trailStats = useMemo(() => getTrailStats(), []);
 
   const [taskText, setTaskText] = useState(session.taskText || '');
   const [category, setCategory] = useState(session.taskCategory || '');
@@ -46,6 +53,9 @@ export function TaskEntryPage() {
       taskText: trimmed,
       taskCategory: category,
       selectedMicroStep: '',
+      rescueUsed: false,
+      singleTabClean: true,
+      earnedTileResult: null,
       feedbackSubmitted: false,
     });
     trackEvent(EXPERIMENT_EVENTS.TASK_SUBMITTED);
@@ -70,6 +80,14 @@ export function TaskEntryPage() {
           <p className="mt-1.5 text-sm sm:text-base text-navy-light">
             Write down the task you&apos;ve been putting off. Keep it simple.
           </p>
+          {trailEnabled && trailStats.total > 0 && (
+            <div className="mt-3 inline-flex items-center gap-2 text-xs font-bold text-navy bg-gold-light/70 border border-gold rounded-full px-3 py-1">
+              <span>🌄</span>
+              <span>
+                {trailStats.total} trail tile{trailStats.total !== 1 ? 's' : ''} · {trailStats.untilNextCamp} away from {trailStats.nextCampName}
+              </span>
+            </div>
+          )}
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6" noValidate>

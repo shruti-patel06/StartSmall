@@ -245,6 +245,38 @@ export function setMusicVolume(volume) {
   }
 }
 
+/**
+ * Plays a gentle, non-jarring harmonic chime when crossing the 5-minute mark
+ * into Flow Overtime — does not interrupt running study audio.
+ */
+export function playGentleFlowChime(volume = 0.65) {
+  try {
+    const ctx = getAudioContext();
+    const now = ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 1174.66]; // C5, E5, G5, D6 (warm Cadd9)
+
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+
+      const env = ctx.createGain();
+      const start = now + idx * 0.08;
+      const peak = Math.max(0.02, 0.1 * volume);
+      env.gain.setValueAtTime(0.0001, start);
+      env.gain.exponentialRampToValueAtTime(peak, start + 0.06);
+      env.gain.exponentialRampToValueAtTime(0.0001, start + 1.35);
+
+      osc.connect(env);
+      env.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 1.4);
+    });
+  } catch {
+    // Silent fallback if Web Audio API is blocked
+  }
+}
+
 export const MUSIC_LABELS = {
   off: 'No music',
   brown_noise: 'Brown noise',

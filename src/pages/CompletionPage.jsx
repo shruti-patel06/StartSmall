@@ -1,16 +1,23 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { useFlags } from '@flagsmith/flagsmith/react';
 import { useSession } from '../context/SessionContext';
+import { FLAGS } from '../flagsmith/flags';
 import { FEEDBACK_OPTIONS } from '../constants/categories';
+import { FOCUS_DURATION_SECONDS } from '../constants/experimentEvents';
 import { getSessionStats } from '../services/memoryService';
 import { Layout } from '../components/Layout';
 import { Button } from '../components/Button';
 import { FlagIcon, StarIcon } from '../components/QuestIcons';
+import { MomentumTrailCard, NewTileCelebration } from '../components/MomentumTrail';
 
 export function CompletionPage() {
   const navigate = useNavigate();
   const { session, resetForNewTask } = useSession();
+  const featureFlags = useFlags([FLAGS.MOMENTUM_TRAIL]);
+  const trailFlag = featureFlags[FLAGS.MOMENTUM_TRAIL];
+  const trailEnabled = !trailFlag?.id ? true : Boolean(trailFlag?.enabled);
 
   useEffect(() => {
     if (!session.taskText) {
@@ -26,7 +33,12 @@ export function CompletionPage() {
     FEEDBACK_OPTIONS.find((o) => o.id === session.feedbackResponse)?.label ||
     'Session recorded';
 
-  const mins = Math.max(1, Math.round((session.timeSpentSeconds || 300) / 60));
+  const totalSecs = session.timeSpentSeconds || FOCUS_DURATION_SECONDS;
+  const mins = Math.max(1, Math.round(totalSecs / 60));
+  const flowBonusMins =
+    totalSecs > FOCUS_DURATION_SECONDS + 30
+      ? Math.round((totalSecs - FOCUS_DURATION_SECONDS) / 60)
+      : 0;
   const { total, completed, streak } = getSessionStats();
 
   const handleAnother = () => {
@@ -109,7 +121,14 @@ export function CompletionPage() {
               <div className="text-xs font-bold uppercase tracking-wider text-navy-light">
                 Time spent
               </div>
-              <div className="font-bold text-navy">{mins} minutes</div>
+              <div className="font-bold text-navy">
+                {mins} minutes
+                {flowBonusMins > 0 && (
+                  <span className="ml-2 inline-block text-[11px] font-bold bg-mint-light border border-mint text-navy px-2 py-0.5 rounded-full">
+                    +{flowBonusMins}m in Flow
+                  </span>
+                )}
+              </div>
             </div>
             <div>
               <div className="text-xs font-bold uppercase tracking-wider text-navy-light">
@@ -119,6 +138,21 @@ export function CompletionPage() {
             </div>
           </div>
         </div>
+
+        {/* Momentum Trail reward & cumulative landscape */}
+        {trailEnabled && (
+          <div className="space-y-4 text-left">
+            {session.earnedTileResult && (
+              <NewTileCelebration
+                tile={session.earnedTileResult.tile}
+                newCamp={session.earnedTileResult.newCamp}
+                campName={session.earnedTileResult.campName}
+                trailLength={session.earnedTileResult.trailLength}
+              />
+            )}
+            <MomentumTrailCard />
+          </div>
+        )}
 
         <div className="flex flex-col sm:flex-row gap-3 pt-2">
           <Button

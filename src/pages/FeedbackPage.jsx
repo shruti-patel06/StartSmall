@@ -1,15 +1,21 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { useFlags } from '@flagsmith/flagsmith/react';
 import { useSession } from '../context/SessionContext';
-import { EXPERIMENT_EVENTS } from '../constants/experimentEvents';
+import { FLAGS } from '../flagsmith/flags';
+import { EXPERIMENT_EVENTS, FOCUS_DURATION_SECONDS } from '../constants/experimentEvents';
+import { earnTile } from '../services/trailService';
 import { Layout } from '../components/Layout';
 import { FeedbackForm } from '../components/FeedbackForm';
 
 export function FeedbackPage() {
   const navigate = useNavigate();
-  const { session, saveLocalFeedback, resetForNewTask, trackEvent } =
+  const { session, updateSession, saveLocalFeedback, resetForNewTask, trackEvent } =
     useSession();
+  const featureFlags = useFlags([FLAGS.MOMENTUM_TRAIL]);
+  const trailFlag = featureFlags[FLAGS.MOMENTUM_TRAIL];
+  const trailEnabled = !trailFlag?.id ? true : Boolean(trailFlag?.enabled);
 
   useEffect(() => {
     if (!session.taskText) {
@@ -22,6 +28,23 @@ export function FeedbackPage() {
   }
 
   const handleFinish = (responseId, note) => {
+    if (trailEnabled && !session.earnedTileResult && (session.timeSpentSeconds ?? 0) > 0) {
+      const timeSpent = session.timeSpentSeconds || 0;
+      const result = earnTile({
+        flowOvertime: timeSpent > FOCUS_DURATION_SECONDS + 15,
+        rescueUsed: Boolean(session.rescueUsed),
+        fullDuration: timeSpent >= FOCUS_DURATION_SECONDS,
+        singleTabClean: session.singleTabClean !== false,
+        survived60s: timeSpent >= 60,
+        taskCategory: session.taskCategory,
+      });
+      updateSession({ earnedTileResult: result });
+      trackEvent(EXPERIMENT_EVENTS.TRAIL_TILE_EARNED);
+      if (result.newCamp) {
+        trackEvent(EXPERIMENT_EVENTS.TRAIL_CAMP_REACHED);
+      }
+    }
+
     saveLocalFeedback(responseId, note);
     trackEvent(EXPERIMENT_EVENTS.FOCUS_SESSION_FEEDBACK_SUBMITTED);
     navigate('/complete');

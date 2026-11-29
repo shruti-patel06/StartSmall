@@ -155,3 +155,27 @@ export function motivationalFramingTemplate({ variant, taskText, category }) {
 
   return frames[variant] || frames.neutral;
 }
+
+/**
+ * Mid-sprint micro-rescue prompt template.
+ * Halves an overwhelming micro-step into a 15-second zero-friction physical action
+ * when a user freezes mid-session.
+ */
+export function microRescueTemplate({ taskText, category, currentStep, rescueCount }) {
+  return `A student started a 5-minute sprint on: "${taskText}" (${category}).
+They tried to start with: "${currentStep || taskText}"
+They are STILL frozen mid-session (rescue attempt #${rescueCount + 1}).
+
+Generate ONE ultra-tiny physical action that takes 15 seconds or less and requires almost zero willpower.
+
+Rules:
+- Cut the cognitive barrier in half compared to "${currentStep || taskText}"
+- Must be an immediate physical motion (type 1 messy bullet, draw 1 box, read only line 1, open 1 specific file)
+- Explicitly give permission to do it imperfectly (e.g. "typos allowed", "just the rough heading")
+- Keep it to 1 short sentence (max 14 words)
+
+Respond ONLY with valid JSON in this exact format:
+{
+  "rescueStep": "your 15-second physical action"
+}`;
+}

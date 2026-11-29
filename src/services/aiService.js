@@ -1,5 +1,8 @@
 import { PromptBuilder } from '../prompts/promptBuilder';
-import { getMicroStepsForCategory } from './taskSuggestionService';
+import {
+  getMicroStepsForCategory,
+  getMicroRescueForCategory,
+} from './taskSuggestionService';
 
 const GROK_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const GROK_API_KEY = import.meta.env.VITE_GROK_API_KEY?.trim();
@@ -103,5 +106,47 @@ export async function generateIcebreaker({ taskText, category, sessionHistory = 
       console.warn('[aiService] generateIcebreaker failed silently:', err.message);
     }
     return null;
+  }
+}
+
+/**
+ * Halves an overwhelming step into a 15-second physical action mid-sprint.
+ * Always resolves safely to a category fallback on error or when unconfigured.
+ */
+export async function generateMicroRescue({
+  taskText,
+  category,
+  currentStep = '',
+  rescueCount = 0,
+}) {
+  if (!isAiConfigured()) {
+    return {
+      step: getMicroRescueForCategory(category, rescueCount),
+      source: 'fallback',
+    };
+  }
+
+  try {
+    const payload = PromptBuilder.microRescue({
+      taskText,
+      category,
+      currentStep,
+      rescueCount,
+    });
+    const result = await callGrok(payload);
+
+    if (typeof result?.rescueStep === 'string' && result.rescueStep.trim()) {
+      return { step: result.rescueStep.trim(), source: 'ai' };
+    }
+
+    throw new Error('Invalid rescueStep format');
+  } catch (err) {
+    if (import.meta.env.DEV) {
+      console.warn('[aiService] generateMicroRescue failed, falling back:', err.message);
+    }
+    return {
+      step: getMicroRescueForCategory(category, rescueCount),
+      source: 'fallback',
+    };
   }
 }
