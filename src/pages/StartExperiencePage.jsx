@@ -100,24 +100,30 @@ export function StartExperiencePage() {
     setExperimentAssignment(resolvedVariant, isEnrolled);
   }, [isWaitingForFlag, resolvedVariant, isEnrolled, setExperimentAssignment]);
 
-  // ── Load AI steps once flags and task are resolved ────────────────────────
+  // ── Load AI steps & memory icebreaker once flags and task are resolved ─────
   const loadAiContent = useCallback(async () => {
-    if (!session.taskText || !session.taskCategory || aiSteps) return;
-    if (!aiMicrostepsEnabled) return;
+    if (!session.taskText || !session.taskCategory) return;
 
-    setAiLoading(true);
+    const history = getRecentSessions(5);
+    const useMemory = memoryEnabled && hasEnoughHistoryForMemory(history);
+
+    const shouldLoadSteps = aiMicrostepsEnabled && !aiSteps;
+    const shouldLoadIcebreaker = useMemory && !icebreaker;
+
+    if (!shouldLoadSteps && !shouldLoadIcebreaker) return;
+
+    if (shouldLoadSteps) setAiLoading(true);
     try {
-      const history = getRecentSessions(5);
-      const useMemory = memoryEnabled && hasEnoughHistoryForMemory(history);
-
       const [stepsResult, icebreakerText] = await Promise.all([
-        generateMicroSteps({
-          taskText: session.taskText,
-          category: session.taskCategory,
-          sessionHistory: history,
-          hasMemory: useMemory,
-        }),
-        useMemory
+        shouldLoadSteps
+          ? generateMicroSteps({
+              taskText: session.taskText,
+              category: session.taskCategory,
+              sessionHistory: history,
+              hasMemory: useMemory,
+            })
+          : Promise.resolve(null),
+        shouldLoadIcebreaker
           ? generateIcebreaker({
               taskText: session.taskText,
               category: session.taskCategory,
@@ -126,22 +132,41 @@ export function StartExperiencePage() {
           : Promise.resolve(null),
       ]);
 
-      setAiSteps(stepsResult.steps);
-      setAiSource(stepsResult.source);
+      if (stepsResult) {
+        setAiSteps(stepsResult.steps);
+        setAiSource(stepsResult.source);
+      }
       if (icebreakerText) setIcebreaker(icebreakerText);
     } catch {
-      setAiSteps(getMicroStepsForCategory(session.taskCategory));
-      setAiSource('fallback');
+      if (shouldLoadSteps) {
+        setAiSteps(getMicroStepsForCategory(session.taskCategory));
+        setAiSource('fallback');
+      }
     } finally {
-      setAiLoading(false);
+      if (shouldLoadSteps) setAiLoading(false);
     }
-  }, [session.taskText, session.taskCategory, aiMicrostepsEnabled, memoryEnabled, aiSteps]);
+  }, [session.taskText, session.taskCategory, aiMicrostepsEnabled, memoryEnabled, aiSteps, icebreaker]);
 
   useEffect(() => {
     if (!isWaitingForFlag && resolvedVariant === EXPERIMENT_VARIANTS.GUIDED) {
       loadAiContent();
     }
   }, [isWaitingForFlag, resolvedVariant, loadAiContent]);
+
+  useEffect(() => {
+    if (!aiMicrostepsEnabled) {
+      setAiSteps(null);
+      setAiSource('static');
+      setAiLoading(false);
+      setStepError('');
+    }
+  }, [aiMicrostepsEnabled]);
+
+  useEffect(() => {
+    if (!memoryEnabled) {
+      setIcebreaker(null);
+    }
+  }, [memoryEnabled]);
 
   if (!session.taskText || !session.taskCategory) return null;
 
@@ -157,9 +182,9 @@ export function StartExperiencePage() {
   }
 
   const isGuided = resolvedVariant === EXPERIMENT_VARIANTS.GUIDED;
-  const displaySteps = aiMicrostepsEnabled && aiSteps
-    ? aiSteps
-    : getMicroStepsForCategory(session.taskCategory);
+  const displaySteps = aiMicrostepsEnabled
+    ? (aiSteps || getMicroStepsForCategory(session.taskCategory))
+    : [];
 
   const handleSelectStep = (step) => {
     setSelectedStep(step);
@@ -168,12 +193,13 @@ export function StartExperiencePage() {
   };
 
   const handleStartSession = () => {
-    if (isGuided && !selectedStep) {
+    if (isGuided && aiMicrostepsEnabled && !selectedStep) {
       setStepError('Pick one tiny action to begin.');
       return;
     }
+    const trimmedStep = selectedStep.trim();
     updateSession({
-      selectedMicroStep: isGuided ? selectedStep : '',
+      selectedMicroStep: isGuided ? trimmedStep : '',
       studyMusicType: effectiveMusicVariant,
     });
     navigate('/focus');
@@ -252,7 +278,9 @@ export function StartExperiencePage() {
               </h1>
               <div className="mt-1.5 flex items-center gap-2">
                 <p className="text-sm sm:text-base italic text-black/80">
-                  Pick one small starting step.
+                  {aiMicrostepsEnabled
+                    ? 'Pick one small starting step.'
+                    : 'Write your own tiny starting step (optional), or jump right in.'}
                 </p>
                 {aiMicrostepsEnabled && (
                   <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full border-2 border-black ${
@@ -266,7 +294,28 @@ export function StartExperiencePage() {
               </div>
             </div>
 
-            {aiLoading ? (
+            {!aiMicrostepsEnabled ? (
+              <div className="space-y-2">
+                <label
+                  htmlFor="manual-micro-step"
+                  className="block text-xs font-bold uppercase tracking-wider text-black/75"
+                >
+                  Your first tiny action (optional)
+                </label>
+                <input
+                  id="manual-micro-step"
+                  type="text"
+                  maxLength={120}
+                  value={selectedStep}
+                  onChange={(e) => {
+                    setSelectedStep(e.target.value);
+                    if (stepError) setStepError('');
+                  }}
+                  placeholder="e.g. Open my notes to page 1"
+                  className="w-full rounded-2xl border-2 border-black bg-[#F8F8F8] px-4 py-3 text-base text-black placeholder:text-black/45 transition-colors focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#1D4ED8]/25"
+                />
+              </div>
+            ) : aiLoading ? (
               <div className="flex items-center justify-center gap-3 py-8 text-black">
                 <div className="w-5 h-5 border-2 border-black/20 border-t-[#E63946] rounded-full animate-spin" />
                 <span className="text-sm font-semibold italic">Generating steps for your task...</span>
@@ -330,7 +379,7 @@ export function StartExperiencePage() {
             variant="primary"
             size="lg"
             onClick={handleStartSession}
-            disabled={aiLoading && isGuided}
+            disabled={aiLoading && isGuided && aiMicrostepsEnabled}
             className="w-full sm:w-auto inline-flex items-center gap-2"
           >
             <StarIcon className="w-5 h-5" />
