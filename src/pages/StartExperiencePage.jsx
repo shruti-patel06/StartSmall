@@ -40,7 +40,8 @@ export function StartExperiencePage() {
   ]);
   const aiMicrostepsEnabled = featureFlags[FLAGS.AI_MICROSTEPS]?.enabled ?? false;
   const memoryEnabled = featureFlags[FLAGS.MEMORY_ENABLED]?.enabled ?? false;
-  const musicVariant = featureFlags[FLAGS.STUDY_MUSIC]?.value || MUSIC_VARIANTS.OFF;
+  const musicFlag = featureFlags[FLAGS.STUDY_MUSIC];
+  const musicVariant = musicFlag?.enabled ? (musicFlag.value || MUSIC_VARIANTS.OFF) : MUSIC_VARIANTS.OFF;
 
   // ── Local state ───────────────────────────────────────────────────────────
   const [flagResolved, setFlagResolved] = useState(false);

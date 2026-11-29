@@ -44,12 +44,14 @@ export function FocusSessionPage() {
   const fullscreenEnabled = featureFlags[FLAGS.FULLSCREEN_FOCUS]?.enabled ?? false;
   const trailFlag = featureFlags[FLAGS.MOMENTUM_TRAIL];
   const trailEnabled = !trailFlag?.id ? true : Boolean(trailFlag?.enabled);
+  const musicFlag = featureFlags[FLAGS.STUDY_MUSIC];
+  const musicFlagValue = musicFlag?.enabled ? (musicFlag.value || MUSIC_VARIANTS.OFF) : MUSIC_VARIANTS.OFF;
   const flagMusicVariant =
-    (session.studyMusicType && session.studyMusicType !== MUSIC_VARIANTS.OFF
-      ? session.studyMusicType
-      : null) ||
-    featureFlags[FLAGS.STUDY_MUSIC]?.value ||
-    MUSIC_VARIANTS.OFF;
+    musicFlagValue === MUSIC_VARIANTS.OFF
+      ? MUSIC_VARIANTS.OFF                       // flag disabled → force off, ignore session
+      : (session.studyMusicType && session.studyMusicType !== MUSIC_VARIANTS.OFF
+          ? session.studyMusicType
+          : musicFlagValue);
 
   const momentumFlag = featureFlags[FLAGS.ADAPTIVE_MOMENTUM];
   const momentumDefined = Boolean(momentumFlag?.id);
