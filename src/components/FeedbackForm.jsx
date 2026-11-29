@@ -48,17 +48,17 @@ export function FeedbackForm({
               }}
               whileHover={{ y: -1 }}
               whileTap={{ y: 1 }}
-              className={`w-full flex items-center gap-3.5 rounded-2xl border-2 px-4 py-3.5 text-left font-semibold transition-all ${
+              className={`w-full flex items-center gap-3.5 rounded-2xl border-2 border-black px-4 py-3.5 text-left font-bold transition-colors ${
                 isSelected
-                  ? 'border-navy bg-gold-light text-navy shadow-[0_4px_0_#2D3436]'
-                  : 'border-navy/25 bg-white text-navy hover:border-navy'
+                  ? 'bg-[#FACC15] text-black'
+                  : 'bg-[#F8F8F8] text-black hover:bg-white'
               }`}
             >
               <span
-                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
+                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-black ${
                   isSelected
-                    ? 'border-navy bg-coral-400'
-                    : 'border-navy/40 bg-white'
+                    ? 'bg-[#E63946]'
+                    : 'bg-white'
                 }`}
               >
                 {isSelected && (
@@ -72,7 +72,7 @@ export function FeedbackForm({
       </div>
 
       {error && (
-        <p role="alert" className="text-sm font-semibold text-coral-500">
+        <p role="alert" className="text-sm font-bold text-[#DC2626]">
           {error}
         </p>
       )}
@@ -81,12 +81,12 @@ export function FeedbackForm({
         <div className="flex items-center justify-between">
           <label
             htmlFor="feedback-difficulty"
-            className="block text-sm font-bold text-navy"
+            className="block text-sm font-bold text-black"
           >
             What made it difficult to continue?{' '}
-            <span className="font-normal text-navy-light">(Optional)</span>
+            <span className="font-normal italic text-black/75">(Optional)</span>
           </label>
-          <span className="text-xs font-semibold text-navy-light">
+          <span className="text-xs font-bold italic text-black/75">
             {note.length}/300
           </span>
         </div>
@@ -97,7 +97,7 @@ export function FeedbackForm({
           value={note}
           onChange={(e) => setNote(e.target.value)}
           placeholder="e.g., Needed to find my notes first, phone notifications..."
-          className="w-full rounded-2xl border-2 border-navy/30 bg-white px-4 py-3 text-sm text-navy placeholder:text-navy-muted focus:border-navy focus:outline-none focus:ring-4 focus:ring-coral-100"
+          className="w-full rounded-2xl border-2 border-black bg-[#F8F8F8] px-4 py-3 text-sm text-black placeholder:text-black/45 focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#1D4ED8]/25"
         />
       </div>
 

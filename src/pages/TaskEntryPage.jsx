@@ -69,20 +69,20 @@ export function TaskEntryPage() {
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35 }}
-        className="bg-white border-2 border-navy rounded-3xl p-5 xs:p-6 sm:p-8 shadow-[0_6px_0_#2D3436]"
+        className="bg-white border-2 border-black rounded-2xl p-5 xs:p-6 sm:p-8"
       >
         <div className="mb-6">
-          <span className="inline-block text-xs font-bold uppercase tracking-wider text-coral-500 bg-coral-50 border border-coral-200 rounded-full px-3 py-1 mb-3">
+          <span className="inline-block text-xs font-bold uppercase tracking-wider text-white bg-[#E63946] border-2 border-black rounded-full px-3.5 py-1 mb-3">
             Stage 1 · Pick your quest
           </span>
-          <h1 className="text-2xl sm:text-3xl font-black text-navy tracking-tight">
+          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-black tracking-tight">
             What do you need to work on?
           </h1>
-          <p className="mt-1.5 text-sm sm:text-base text-navy-light">
+          <p className="mt-1.5 text-sm sm:text-base italic text-black/80">
             Write down the task you&apos;ve been putting off. Keep it simple.
           </p>
           {trailEnabled && trailStats.total > 0 && (
-            <div className="mt-3 inline-flex items-center gap-2 text-xs font-bold text-navy bg-gold-light/70 border border-gold rounded-full px-3 py-1">
+            <div className="mt-3 inline-flex items-center gap-2 text-xs font-bold text-black bg-[#FACC15] border-2 border-black rounded-full px-3.5 py-1">
               <span>🌄</span>
               <span>
                 {trailStats.total} trail tile{trailStats.total !== 1 ? 's' : ''} · {trailStats.untilNextCamp} away from {trailStats.nextCampName}

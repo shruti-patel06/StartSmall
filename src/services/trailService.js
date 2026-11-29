@@ -114,38 +114,49 @@ export function pickTileType(signals = {}) {
 }
 
 /**
- * Calculates session bike-climb points from telemetry + feedback outcome.
+ * Calculates session bike-climb points from live telemetry + feedback outcome.
+ * Points tick UP while climbing/flowing and DECREASE in real time when rolling back.
  */
 export function calculateRideScore({
-  peakAltitude = 0,
+  altitude = 0,
   checkpointsReached = 0,
   stopsCount = 0,
   overtimeSeconds = 0,
   singleTabClean = true,
   feedbackResponse = '',
 } = {}) {
-  const climbPts = Math.round(Math.min(100, Math.max(0, peakAltitude)) * 1.5);
+  const safeAlt = Math.min(100, Math.max(0, altitude));
+  const climbPts = Math.round(safeAlt * 2);
   const checkpointPts = checkpointsReached * 30;
-  const flowPts = Math.min(120, Math.floor(overtimeSeconds / 15) * 10);
-  const singleTabPts = singleTabClean && peakAltitude >= 20 ? 30 : 0;
-  const stopPenalty = Math.min(climbPts, stopsCount * 10);
+
+  // Saturated plateau (0..60s flow): +10 pts/15s; Momentum Coast (>60s flow): +20 pts/15s (2x effortless speed!)
+  const plateauFlowPts = Math.min(40, Math.floor(Math.min(60, overtimeSeconds) / 15) * 10);
+  const coastFlowPts = overtimeSeconds > 60
+    ? Math.min(120, Math.floor((overtimeSeconds - 60) / 15) * 20)
+    : 0;
+  const flowPts = plateauFlowPts + coastFlowPts;
+
+  // Unbroken focus bonus: only awarded if zero stops & single tab; never puts climbPts at zero!
+  const singleTabPts = singleTabClean && stopsCount === 0 && safeAlt >= 20 ? 30 : 0;
+  const stopPenalty = 0;
 
   let outcomePts = 0;
-  let outcomeZone = 'climbing';
+  let outcomeZone = overtimeSeconds >= 60 ? 'momentum_coast' : safeAlt >= 100 ? 'saturated' : 'climbing';
+
   if (feedbackResponse === 'completed_small_task') {
     outcomePts = 100;
-    outcomeZone = 'saturated';
+    outcomeZone = overtimeSeconds >= 60 ? 'momentum_coast' : 'saturated';
   } else if (feedbackResponse === 'made_some_progress') {
     outcomePts = 50;
-    outcomeZone = peakAltitude >= 95 ? 'saturated' : 'climbing';
+    outcomeZone = overtimeSeconds >= 60 ? 'momentum_coast' : safeAlt >= 95 ? 'saturated' : 'climbing';
   } else if (feedbackResponse === 'got_distracted_or_stuck') {
-    outcomePts = 15;
-    outcomeZone = 'downhill';
+    outcomePts = 10;
+    outcomeZone = 'rollback'; // Declines back down the SAME climb slope, never jumping across
   }
 
   const totalPoints = Math.max(
-    10,
-    climbPts + checkpointPts + flowPts + singleTabPts + outcomePts - stopPenalty
+    0,
+    climbPts + checkpointPts + flowPts + singleTabPts + outcomePts
   );
 
   return {

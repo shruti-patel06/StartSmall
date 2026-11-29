@@ -7,7 +7,7 @@ import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
  */
 export function Quest3DCube({ onTap, tapCount = 0 }) {
   const faceBase =
-    'absolute inset-0 rounded-2xl border-2 border-navy flex items-center justify-center backface-hidden select-none';
+    'absolute inset-0 rounded-2xl border-2 border-black flex items-center justify-center backface-hidden select-none';
 
   return (
     <div className="perspective-900 inline-block">
@@ -27,58 +27,58 @@ export function Quest3DCube({ onTap, tapCount = 0 }) {
           ease: 'easeInOut',
         }}
         whileHover={{ rotateX: -8, rotateY: 42, scale: 1.06 }}
-        whileTap={{ scale: 0.94, y: 6, rotateY: 112 }}
+        whileTap={{ scale: 0.94, y: 4, rotateY: 112 }}
         key={tapCount}
         className="relative w-20 h-20 preserve-3d cursor-pointer focus:outline-none"
       >
         {/* Front */}
         <div
-          className={`${faceBase} bg-gold shadow-inner`}
+          className={`${faceBase} bg-white`}
           style={{ transform: 'translateZ(40px)' }}
         >
-          <span className="text-4xl font-black text-navy leading-none">
+          <span className="font-serif text-4xl font-bold text-black leading-none">
             ?
           </span>
-          <span className="absolute top-2 left-2 w-1.5 h-1.5 rounded-full bg-navy" />
-          <span className="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-navy" />
-          <span className="absolute bottom-2 left-2 w-1.5 h-1.5 rounded-full bg-navy" />
-          <span className="absolute bottom-2 right-2 w-1.5 h-1.5 rounded-full bg-navy" />
+          <span className="absolute top-2 left-2 w-2 h-2 rounded-full bg-[#E63946]" />
+          <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#1D4ED8]" />
+          <span className="absolute bottom-2 left-2 w-2 h-2 rounded-full bg-[#FACC15]" />
+          <span className="absolute bottom-2 right-2 w-2 h-2 rounded-full bg-black" />
         </div>
 
         {/* Right face */}
         <div
-          className={`${faceBase} bg-gold-dark`}
+          className={`${faceBase} bg-[#1D4ED8]`}
           style={{ transform: 'rotateY(90deg) translateZ(40px)' }}
         >
-          <span className="text-xl font-black text-navy/80">60s</span>
+          <span className="font-serif text-xl font-bold text-white">60s</span>
         </div>
 
         {/* Left face */}
         <div
-          className={`${faceBase} bg-coral-300`}
+          className={`${faceBase} bg-[#E63946]`}
           style={{ transform: 'rotateY(-90deg) translateZ(40px)' }}
         >
-          <span className="text-xl font-black text-navy/80">AI</span>
+          <span className="font-serif text-xl font-bold text-white">AI</span>
         </div>
 
         {/* Top face */}
         <div
-          className={`${faceBase} bg-gold-light`}
+          className={`${faceBase} bg-[#FCD34D]`}
           style={{ transform: 'rotateX(90deg) translateZ(40px)' }}
         />
 
         {/* Bottom face */}
         <div
-          className={`${faceBase} bg-navy`}
+          className={`${faceBase} bg-black`}
           style={{ transform: 'rotateX(-90deg) translateZ(40px)' }}
         />
 
         {/* Back face */}
         <div
-          className={`${faceBase} bg-mint`}
+          className={`${faceBase} bg-[#2563EB]`}
           style={{ transform: 'rotateY(180deg) translateZ(40px)' }}
         >
-          <span className="text-xl font-black text-navy">GO</span>
+          <span className="font-serif text-xl font-bold text-white">GO</span>
         </div>
       </motion.button>
     </div>
@@ -118,7 +118,7 @@ export function TiltCard3D({ children, className = '' }) {
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
         style={{ rotateX, rotateY }}
-        className={`preserve-3d transition-shadow duration-200 hover:shadow-[0_10px_0_#2D3436] ${className}`}
+        className={`preserve-3d transition-colors duration-200 ${className}`}
       >
         {children}
       </motion.div>

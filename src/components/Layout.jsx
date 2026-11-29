@@ -13,16 +13,16 @@ export function Layout({
       <header className="w-full max-w-5xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
         <Link
           to="/"
-          className="inline-flex items-center gap-2 font-black text-xl tracking-tight text-navy hover:opacity-80 transition-opacity"
+          className="inline-flex items-center gap-2 font-serif font-bold text-xl tracking-tight text-black hover:opacity-80 transition-opacity"
         >
           <CoinIcon className="w-7 h-7" />
           <span>StartSmall</span>
         </Link>
 
         {showStep && (
-          <div className="flex items-center gap-1.5 text-xs font-bold text-navy-light bg-white border-2 border-navy/15 rounded-full px-3 py-1">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-black bg-white border-2 border-black rounded-full px-3.5 py-1">
             <span>Stage {showStep}</span>
-            <span className="text-navy-muted">/</span>
+            <span className="text-[#E63946]">/</span>
             <span>{totalSteps}</span>
           </div>
         )}

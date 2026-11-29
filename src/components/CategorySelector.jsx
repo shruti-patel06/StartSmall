@@ -5,7 +5,7 @@ import { CategoryIcon } from './QuestIcons';
 export function CategorySelector({ selected, onSelect, error }) {
   return (
     <div className="space-y-2.5">
-      <span className="block text-sm font-bold text-navy">
+      <span className="block text-sm font-bold text-black">
         Pick a category
       </span>
       <div
@@ -22,26 +22,26 @@ export function CategorySelector({ selected, onSelect, error }) {
               role="radio"
               aria-checked={isSelected}
               onClick={() => onSelect(cat.id)}
-              whileHover={{ y: -2 }}
+              whileHover={{ y: -1 }}
               whileTap={{ y: 1 }}
-              className={`flex items-center gap-3 rounded-2xl border-2 p-3.5 text-left transition-all ${
+              className={`flex items-center gap-3 rounded-2xl border-2 p-3.5 text-left transition-colors ${
                 isSelected
-                  ? 'border-navy bg-gold-light shadow-[0_4px_0_#2D3436]'
-                  : 'border-navy/25 bg-white hover:border-navy shadow-soft'
+                  ? 'border-black bg-[#FACC15]'
+                  : 'border-black bg-[#F8F8F8] hover:bg-white'
               }`}
             >
               <div
-                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 ${
-                  isSelected ? 'border-navy bg-white' : 'border-navy/15 bg-cream'
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-black ${
+                  isSelected ? 'bg-white' : 'bg-[#2563EB]'
                 }`}
               >
                 <CategoryIcon name={cat.icon} className="w-6 h-6" />
               </div>
               <div className="min-w-0">
-                <div className="font-bold text-navy text-sm sm:text-base">
+                <div className="font-bold text-black text-sm sm:text-base">
                   {cat.label}
                 </div>
-                <div className="text-xs text-navy-light truncate">
+                <div className="text-xs italic text-black/75 truncate">
                   {cat.shortDesc}
                 </div>
               </div>
@@ -50,7 +50,7 @@ export function CategorySelector({ selected, onSelect, error }) {
         })}
       </div>
       {error && (
-        <p role="alert" className="text-sm font-semibold text-coral-500">
+        <p role="alert" className="text-sm font-bold text-[#DC2626]">
           {error}
         </p>
       )}

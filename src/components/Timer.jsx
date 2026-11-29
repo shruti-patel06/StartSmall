@@ -18,14 +18,14 @@ export function Timer({
   onReset,
   onFinishFlow,
 }) {
-  const radius = 96;
+  const radius = 94;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset =
     circumference - (progressPercent / 100) * circumference;
 
   const isFlow = status === 'flow' || status === 'flow_paused';
   const strokeColor =
-    isFlow || status === 'completed' ? '#6BCB77' : '#FF6B6B';
+    isFlow || status === 'completed' ? '#1D4ED8' : '#E63946';
 
   return (
     <div className="flex flex-col items-center space-y-6">
@@ -36,14 +36,27 @@ export function Timer({
           viewBox="0 0 220 220"
           aria-hidden="true"
         >
+          {/* Bauhaus corner primary dots around the dial */}
+          <circle cx="18" cy="18" r="7" fill="#E63946" />
+          <circle cx="202" cy="18" r="7" fill="#1D4ED8" />
+          <circle cx="202" cy="202" r="7" fill="#FACC15" stroke="#000000" strokeWidth="1.5" />
+          <circle cx="18" cy="202" r="5" fill="#000000" />
           {/* Track */}
           <circle
             cx="110"
             cy="110"
             r={radius}
             fill="#FFFFFF"
-            stroke="#E8DCD0"
-            strokeWidth="14"
+            stroke="#F8F8F8"
+            strokeWidth="16"
+          />
+          <circle
+            cx="110"
+            cy="110"
+            r={radius + 8}
+            fill="none"
+            stroke="#000000"
+            strokeWidth="2"
           />
           {/* Progress */}
           <motion.circle
@@ -62,16 +75,14 @@ export function Timer({
 
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span
-            className={`text-4xl xs:text-5xl sm:text-6xl font-black tracking-tight tabular-nums ${
-              isFlow ? 'text-navy' : 'text-navy'
-            }`}
+            className="font-serif text-4xl xs:text-5xl sm:text-6xl font-bold tracking-tight tabular-nums text-black"
             aria-live="off"
           >
             {isFlow ? `+${formatMMSS(overtimeSeconds)}` : formatMMSS(remainingSeconds)}
           </span>
           <span
-            className={`mt-1.5 text-xs font-bold uppercase tracking-widest ${
-              status === 'flow' ? 'text-mint' : 'text-navy-light'
+            className={`mt-1.5 text-xs font-bold italic uppercase tracking-widest ${
+              status === 'flow' ? 'text-[#1D4ED8]' : 'text-black/75'
             }`}
           >
             {status === 'idle' && 'Ready'}
@@ -89,7 +100,7 @@ export function Timer({
         <motion.div
           initial={{ opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: 0 }}
-          className="inline-flex items-center gap-2 bg-mint-light border-2 border-mint rounded-full px-4 py-1.5 text-xs font-bold text-navy text-center"
+          className="inline-flex items-center gap-2 bg-[#FCD34D] border-2 border-black rounded-full px-4 py-1.5 text-xs font-bold text-black text-center"
         >
           <span>🔥 5 min cleared — riding flow (stop anytime)</span>
         </motion.div>

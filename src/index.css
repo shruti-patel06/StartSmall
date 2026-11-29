@@ -5,8 +5,8 @@
 @layer base {
   html {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    background-color: #FFF8F0;
-    color: #2D3436;
+    background-color: #FACC15;
+    color: #000000;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     scroll-behavior: smooth;
@@ -17,13 +17,18 @@
     margin: 0;
     min-height: 100vh;
     min-height: 100dvh;
-    background-color: #FFF8F0;
+    background-color: #FACC15;
+    color: #000000;
     overflow-x: hidden;
     touch-action: manipulation;
   }
 
+  h1, h2, h3 {
+    font-family: Georgia, 'Times New Roman', Times, serif;
+  }
+
   *:focus-visible {
-    outline: 3px solid #FF6B6B;
+    outline: 3px solid #1D4ED8;
     outline-offset: 2px;
   }
 
@@ -39,20 +44,20 @@
   }
 }
 
-/* Subtle dot grid background for Mario-inspired / notebook quest feel */
+/* Digital Bauhaus poster background — bold primary yellow with geometric grid dots */
 .bg-quest-grid {
-  background-color: #FFF8F0;
-  background-image: radial-gradient(#E8DCD0 1.25px, transparent 1.25px);
-  background-size: 24px 24px;
+  background-color: #FACC15;
+  background-image: radial-gradient(#000000 1.25px, transparent 1.25px);
+  background-size: 28px 28px;
 }
 
-/* Tactile 3D button press feel */
+/* Flat crisp Bauhaus button interaction (no shadows) */
 .btn-tactile {
-  transition: transform 120ms ease, box-shadow 120ms ease;
+  transition: transform 120ms ease, background-color 120ms ease;
 }
 
 .btn-tactile:active:not(:disabled) {
-  transform: translateY(3px);
+  transform: translateY(2px);
 }
 
 /* CSS 3D cube helpers for interactive landing hero */
@@ -71,13 +76,13 @@
   }
 }
 
-/* Responsive range slider styling */
+/* Responsive range slider styling — Bauhaus flat primary */
 input[type="range"] {
   -webkit-appearance: none;
   appearance: none;
   height: 6px;
-  border-radius: 3px;
-  background: #E8DCD0;
+  border-radius: 9999px;
+  background: #000000;
   outline: none;
 }
 
@@ -87,8 +92,8 @@ input[type="range"]::-webkit-slider-thumb {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #FF6B6B;
-  border: 2px solid #2D3436;
+  background: #E63946;
+  border: 2px solid #000000;
   cursor: pointer;
 }
 
@@ -96,8 +101,8 @@ input[type="range"]::-moz-range-thumb {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #FF6B6B;
-  border: 2px solid #2D3436;
+  background: #E63946;
+  border: 2px solid #000000;
   cursor: pointer;
 }
 

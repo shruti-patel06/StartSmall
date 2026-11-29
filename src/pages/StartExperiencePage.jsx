@@ -147,9 +147,9 @@ export function StartExperiencePage() {
   if (isWaitingForFlag) {
     return (
       <Layout showStep={2}>
-        <div className="bg-white border-2 border-navy rounded-3xl p-8 shadow-[0_6px_0_#2D3436] text-center space-y-4">
-          <div className="w-10 h-10 mx-auto border-4 border-navy/20 border-t-coral-400 rounded-full animate-spin" />
-          <p className="text-sm font-bold text-navy-light">Preparing your study quest...</p>
+        <div className="bg-white border-2 border-black rounded-2xl p-8 text-center space-y-4">
+          <div className="w-10 h-10 mx-auto border-4 border-black/20 border-t-[#E63946] rounded-full animate-spin" />
+          <p className="text-sm font-bold italic text-black">Preparing your study quest...</p>
         </div>
       </Layout>
     );
@@ -185,12 +185,12 @@ export function StartExperiencePage() {
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35 }}
-        className="bg-white border-2 border-navy rounded-3xl p-5 xs:p-6 sm:p-8 shadow-[0_6px_0_#2D3436] space-y-6"
+        className="bg-white border-2 border-black rounded-2xl p-5 xs:p-6 sm:p-8 space-y-6"
       >
         {/* Task context */}
-        <div className="bg-cream border-2 border-navy/15 rounded-2xl p-4">
-          <div className="text-xs font-bold uppercase tracking-wider text-navy-light mb-1">Your task</div>
-          <div className="font-bold text-navy text-base sm:text-lg break-words">{session.taskText}</div>
+        <div className="bg-[#F8F8F8] border-2 border-black rounded-2xl p-4">
+          <div className="text-xs font-bold uppercase tracking-wider text-[#E63946] mb-1">Your task</div>
+          <div className="font-serif font-bold text-black text-base sm:text-lg break-words">{session.taskText}</div>
         </div>
 
         {/* AI icebreaker — only shown when memory is active and icebreaker exists */}
@@ -200,22 +200,22 @@ export function StartExperiencePage() {
               initial={{ opacity: 0, y: -6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              className="bg-sky-light border-2 border-sky-400/40 rounded-2xl px-4 py-3"
+              className="bg-[#1D4ED8] border-2 border-black rounded-2xl px-4 py-3 text-white"
             >
-              <div className="text-xs font-bold uppercase tracking-wider text-sky-400 mb-1">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#FACC15] mb-1">
                 💡 Based on your history
               </div>
-              <p className="text-sm font-semibold text-navy leading-relaxed">{icebreaker}</p>
+              <p className="text-sm font-semibold leading-relaxed">{icebreaker}</p>
             </motion.div>
           )}
         </AnimatePresence>
 
         {/* Music mode selector when Flagsmith enables study_music */}
         {musicVariant !== MUSIC_VARIANTS.OFF && (
-          <div className="bg-cream border border-navy/15 rounded-2xl px-4 py-3 space-y-2">
-            <div className="flex items-center justify-between gap-2 text-xs font-bold text-navy-light">
+          <div className="bg-[#F8F8F8] border-2 border-black rounded-2xl px-4 py-3 space-y-2">
+            <div className="flex items-center justify-between gap-2 text-xs font-bold text-black">
               <span>🎵 Focus soundscape (default from Flagsmith)</span>
-              <span className="text-navy">{MUSIC_LABELS[effectiveMusicVariant]}</span>
+              <span className="italic text-[#1D4ED8]">{MUSIC_LABELS[effectiveMusicVariant]}</span>
             </div>
             <div className="flex flex-wrap gap-2">
               {[
@@ -229,10 +229,10 @@ export function StartExperiencePage() {
                     key={opt.id}
                     type="button"
                     onClick={() => setSelectedMusic(opt.id)}
-                    className={`text-xs font-bold px-3 py-1.5 rounded-full border-2 transition-all ${
+                    className={`text-xs font-bold px-3.5 py-1.5 rounded-full border-2 border-black transition-colors ${
                       active
-                        ? 'border-navy bg-gold-light text-navy shadow-[0_2px_0_#2D3436]'
-                        : 'border-navy/20 bg-white text-navy-light hover:border-navy'
+                        ? 'bg-[#FACC15] text-black'
+                        : 'bg-white text-black hover:bg-[#FCD34D]'
                     }`}
                   >
                     {opt.label}
@@ -246,18 +246,18 @@ export function StartExperiencePage() {
         {isGuided ? (
           <div className="space-y-5">
             <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-navy tracking-tight">
-                What's one tiny thing you can do right now?
+              <h1 className="font-serif text-2xl sm:text-3xl font-bold text-black tracking-tight">
+                What&apos;s one tiny thing you can do right now?
               </h1>
               <div className="mt-1.5 flex items-center gap-2">
-                <p className="text-sm sm:text-base text-navy-light">
+                <p className="text-sm sm:text-base italic text-black/80">
                   Pick one small starting step.
                 </p>
                 {aiMicrostepsEnabled && (
-                  <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${
+                  <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full border-2 border-black ${
                     aiSource === 'ai'
-                      ? 'bg-gold-light border-gold text-navy'
-                      : 'bg-cream border-navy/20 text-navy-light'
+                      ? 'bg-[#FACC15] text-black'
+                      : 'bg-[#F8F8F8] text-black'
                   }`}>
                     {aiLoading ? 'AI thinking...' : aiSource === 'ai' ? '✦ AI-personalised' : 'Template'}
                   </span>
@@ -266,9 +266,9 @@ export function StartExperiencePage() {
             </div>
 
             {aiLoading ? (
-              <div className="flex items-center justify-center gap-3 py-8 text-navy-light">
-                <div className="w-5 h-5 border-2 border-navy/20 border-t-coral-400 rounded-full animate-spin" />
-                <span className="text-sm font-semibold">Generating steps for your task...</span>
+              <div className="flex items-center justify-center gap-3 py-8 text-black">
+                <div className="w-5 h-5 border-2 border-black/20 border-t-[#E63946] rounded-full animate-spin" />
+                <span className="text-sm font-semibold italic">Generating steps for your task...</span>
               </div>
             ) : (
               <div role="radiogroup" aria-label="Suggested micro-steps" className="space-y-3">
@@ -281,16 +281,16 @@ export function StartExperiencePage() {
                       role="radio"
                       aria-checked={active}
                       onClick={() => handleSelectStep(step)}
-                      whileHover={{ y: -2 }}
+                      whileHover={{ y: -1 }}
                       whileTap={{ y: 1 }}
-                      className={`w-full flex items-center gap-3.5 rounded-2xl border-2 px-4 py-3.5 text-left font-semibold transition-all ${
+                      className={`w-full flex items-center gap-3.5 rounded-2xl border-2 border-black px-4 py-3.5 text-left font-bold transition-colors ${
                         active
-                          ? 'border-navy bg-gold-light text-navy shadow-[0_4px_0_#2D3436]'
-                          : 'border-navy/25 bg-white text-navy hover:border-navy'
+                          ? 'bg-[#FACC15] text-black'
+                          : 'bg-[#F8F8F8] text-black hover:bg-white'
                       }`}
                     >
-                      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-2 text-sm font-black ${
-                        active ? 'border-navy bg-gold text-navy' : 'border-navy/20 bg-cream text-navy-light'
+                      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-black text-sm font-black ${
+                        active ? 'bg-[#E63946] text-white' : 'bg-white text-black'
                       }`}>
                         {idx + 1}
                       </span>
@@ -302,19 +302,19 @@ export function StartExperiencePage() {
             )}
 
             {stepError && (
-              <p role="alert" className="text-sm font-semibold text-coral-500">{stepError}</p>
+              <p role="alert" className="text-sm font-bold text-[#DC2626]">{stepError}</p>
             )}
           </div>
         ) : (
           <div className="space-y-4 py-2">
-            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-navy-light bg-cream border border-navy/15 rounded-full px-3 py-1">
+            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white bg-[#1D4ED8] border-2 border-black rounded-full px-3.5 py-1">
               <FlagIcon className="w-4 h-4" />
               <span>5-minute sprint</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-navy tracking-tight">
+            <h1 className="font-serif text-2xl sm:text-3xl font-bold text-black tracking-tight">
               Ready to get started?
             </h1>
-            <p className="text-base text-navy-light leading-relaxed">
+            <p className="text-base italic text-black/80 leading-relaxed">
               Spend the next five minutes making progress on this task.
             </p>
           </div>

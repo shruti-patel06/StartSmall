@@ -74,13 +74,12 @@ export function FocusSessionPage() {
   const [singleTabClean, setSingleTabClean] = useState(true);
 
   // ── Bike Ride Graph Telemetry ─────────────────────────────────────────────
+  const [riderAltitude, setRiderAltitude] = useState(0);
   const [stopsCount, setStopsCount] = useState(0);
-  const [dipOffset, setDipOffset] = useState(0);
   const [peakAltitude, setPeakAltitude] = useState(0);
-  const [checkpointsReached, setCheckpointsReached] = useState(0);
-  const [graphSamples, setGraphSamples] = useState(() => [
-    { u: 0, y: sampleMountainY(0), kind: 'climb' },
-  ]);
+  const [stopMarkers, setStopMarkers] = useState([]);
+  const [pointsDelta, setPointsDelta] = useState(0);
+  const prevPointsRef = useRef(0);
 
   useEffect(() => {
     if (flagMusicVariant && flagMusicVariant !== MUSIC_VARIANTS.OFF) {
@@ -161,72 +160,84 @@ export function FocusSessionPage() {
     onEnterFlow: handleEnterFlow,
   });
 
-  // Compute live altitude, mountain zone, and telemetry curve
-  const remainingFrac = Math.max(0, (100 - progressPercent) / 100);
-  const effectiveDip = dipOffset * remainingFrac;
-  const currentAltitude =
-    isInFlow || status === 'completed'
-      ? 100
-      : status === 'idle'
-      ? 0
-      : Math.max(0, Math.min(100, progressPercent - effectiveDip));
+  const remainingSecondsRef = useRef(remainingSeconds);
+  remainingSecondsRef.current = remainingSeconds;
+
+  const riderAltitudeRef = useRef(riderAltitude);
+  riderAltitudeRef.current = riderAltitude;
+
+  // Real-time 200ms climb (running) vs smooth same-side gravity rollback (paused)
+  useEffect(() => {
+    if (status === 'idle') {
+      setRiderAltitude(0);
+      return;
+    }
+    if (status === 'flow' || status === 'completed') {
+      setRiderAltitude(100);
+      return;
+    }
+    if (status === 'flow_paused') {
+      return;
+    }
+
+    const id = setInterval(() => {
+      if (status === 'running') {
+        setRiderAltitude((prev) => {
+          const rem = Math.max(1, remainingSecondsRef.current);
+          const stepPerSec = (100 - prev) / rem;
+          return Math.min(100, prev + Math.max(0.06, stepPerSec * 0.2));
+        });
+      } else if (status === 'paused') {
+        // Gravity pulls cyclist BACKWARD down the SAME climb slope while paused
+        setRiderAltitude((prev) => Math.max(0, prev - 0.55));
+      }
+    }, 200);
+
+    return () => clearInterval(id);
+  }, [status]);
+
+  // Track peak altitude (draws dashed scar on uphill road if rolled back)
+  useEffect(() => {
+    if (riderAltitude > peakAltitude) {
+      setPeakAltitude(riderAltitude);
+    }
+  }, [riderAltitude, peakAltitude]);
+
+  // Checkpoints currently held at riderAltitude (slips back if you roll below a flag)
+  const checkpointsReached = useMemo(
+    () =>
+      riderAltitude >= 100
+        ? CHECKPOINT_SPECS.length
+        : CHECKPOINT_SPECS.filter((cp) => riderAltitude >= cp.thresholdAlt).length,
+    [riderAltitude]
+  );
 
   const currentZone =
     status === 'idle'
       ? 'ready'
-      : status === 'paused' || status === 'flow_paused'
+      : status === 'paused'
       ? 'paused_dip'
+      : (status === 'flow' || status === 'flow_paused') && overtimeSeconds >= 60
+      ? 'momentum_coast'
       : isInFlow || status === 'completed'
       ? 'saturated'
       : 'climbing';
 
-  // Record peak altitude & checkpoint flags passed
-  useEffect(() => {
-    if (currentAltitude > peakAltitude) {
-      setPeakAltitude(currentAltitude);
-    }
-    const passed = CHECKPOINT_SPECS.filter(
-      (cp) => Math.max(currentAltitude, peakAltitude) >= cp.thresholdAlt
-    ).length;
-    if (passed > checkpointsReached) {
-      setCheckpointsReached(passed);
-    }
-  }, [currentAltitude, peakAltitude, checkpointsReached]);
-
-  // Append telemetry sample whenever rider progresses noticeably
-  useEffect(() => {
-    if (status !== 'running' && status !== 'flow' && status !== 'completed') return;
-    const riderU =
-      currentZone === 'saturated'
-        ? Math.min(0.76, 0.58 + (overtimeSeconds / 180) * 0.18)
-        : (currentAltitude / 100) * 0.56;
-    const riderY = sampleMountainY(riderU);
-
-    setGraphSamples((prev) => {
-      const last = prev[prev.length - 1];
-      if (!last || Math.abs(riderU - last.u) >= 0.045) {
-        return [...prev, { u: riderU, y: riderY, kind: currentZone === 'saturated' ? 'saturated' : 'climb' }];
-      }
-      return prev;
-    });
-  }, [currentAltitude, currentZone, overtimeSeconds, status]);
-
-  // Detect user clicking Pause -> record Stop marker + subtle dip
+  // Detect Pause -> record Stop marker on the exact climb point
   useEffect(() => {
     const prev = prevStatusRef.current;
     prevStatusRef.current = status;
     if ((prev === 'running' || prev === 'flow') && (status === 'paused' || status === 'flow_paused')) {
       setStopsCount((c) => c + 1);
-      setDipOffset((d) => Math.min(15, d + 4));
-      const u = isInFlow ? 0.58 : (currentAltitude / 100) * 0.56;
-      setGraphSamples((samples) => [
-        ...samples,
-        { u, y: sampleMountainY(u), kind: 'stop' },
+      const u = isInFlow ? 0.56 : (riderAltitudeRef.current / 100) * 0.56;
+      setStopMarkers((markers) => [
+        ...markers,
+        { u, y: sampleMountainY(u) },
       ]);
     }
-  }, [status, isInFlow, currentAltitude]);
+  }, [status, isInFlow]);
 
-  // ── Shame-free tab-drift detector (logs Stop marker + dips slightly) ──────
+  // ── Tab-drift detector: same-side rollback for time spent away ────────────
   useEffect(() => {
     if (!driftRecoveryEnabled) return;
     if (status !== 'running' && status !== 'flow') {
@@ -240,16 +251,21 @@ export function FocusSessionPage() {
       } else if (document.visibilityState === 'visible' && hiddenAtRef.current) {
         const awaySeconds = Math.round((Date.now() - hiddenAtRef.current) / 1000);
         hiddenAtRef.current = null;
-        if (awaySeconds >= 8) {
-          setDriftNotice({ awaySeconds });
+        if (awaySeconds >= 5) {
           setSingleTabClean(false);
           setStopsCount((c) => c + 1);
-          setDipOffset((d) => Math.min(15, d + 5));
-          const u = isInFlow ? 0.58 : (currentAltitude / 100) * 0.56;
-          setGraphSamples((samples) => [
-            ...samples,
-            { u, y: sampleMountainY(u), kind: 'stop' },
-          ]);
+
+          let slippedPercent = 0;
+          if (!isInFlow) {
+            const altBefore = riderAltitudeRef.current;
+            const altAfter = Math.max(0, altBefore - awaySeconds * 1.1);
+            slippedPercent = Math.max(0, Math.round(altBefore - altAfter));
+            const u = (altBefore / 100) * 0.56;
+            setStopMarkers((markers) => [...markers, { u, y: sampleMountainY(u) }]);
+            setRiderAltitude(altAfter);
+          }
+
+          setDriftNotice({ awaySeconds, slippedPercent });
           updateSession({ singleTabClean: false });
           trackEvent(EXPERIMENT_EVENTS.TAB_DRIFT_RECOVERED);
         }
@@ -258,22 +274,23 @@ export function FocusSessionPage() {
 
     document.addEventListener('visibilitychange', onVisibility);
     return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, [status, driftRecoveryEnabled, isInFlow, currentAltitude, trackEvent, updateSession]);
+  }, [status, driftRecoveryEnabled, isInFlow, trackEvent, updateSession]);
 
   const liveScore = useMemo(
     () =>
       calculateRideScore({
-        peakAltitude: Math.max(peakAltitude, currentAltitude),
+        altitude: riderAltitude,
         checkpointsReached,
         stopsCount,
         overtimeSeconds,
         singleTabClean,
         feedbackResponse:
-          currentZone === 'saturated' ? 'completed_small_task' : '',
+          currentZone === 'saturated' || currentZone === 'momentum_coast'
+            ? 'completed_small_task'
+            : '',
       }),
     [
-      peakAltitude,
-      currentAltitude,
+      riderAltitude,
       checkpointsReached,
       stopsCount,
       overtimeSeconds,
@@ -282,25 +299,44 @@ export function FocusSessionPage() {
     ]
   );
 
+  // Track tick-to-tick point delta so user sees live +pts / -pts
+  useEffect(() => {
+    const diff = liveScore.totalPoints - prevPointsRef.current;
+    prevPointsRef.current = liveScore.totalPoints;
+    if (liveScore.totalPoints === 0 && status === 'paused') {
+      setPointsDelta(0);
+    } else if (diff !== 0) {
+      setPointsDelta(diff);
+    } else if (status !== 'paused') {
+      setPointsDelta(0);
+    }
+  }, [liveScore.totalPoints, status]);
+
   const buildTelemetrySnapshot = useCallback(
-    (overrideZone = null) => ({
-      altitude: Math.round(currentAltitude),
-      peakAltitude: Math.round(Math.max(peakAltitude, currentAltitude)),
-      stopsCount,
-      checkpointsReached,
-      overtimeSeconds,
-      singleTabClean,
-      graphSamples,
-      zone: overrideZone || currentZone,
-    }),
+    (overrideZone = null, overrideAltitude = null) => {
+      const alt = overrideAltitude !== null ? overrideAltitude : Math.round(riderAltitude);
+      const cp =
+        alt >= 100
+          ? CHECKPOINT_SPECS.length
+          : CHECKPOINT_SPECS.filter((c) => alt >= c.thresholdAlt).length;
+      return {
+        altitude: alt,
+        peakAltitude: Math.round(Math.max(peakAltitude, alt)),
+        stopsCount,
+        checkpointsReached: cp,
+        overtimeSeconds,
+        singleTabClean,
+        stopMarkers,
+        zone: overrideZone || currentZone,
+      };
+    },
     [
-      currentAltitude,
+      riderAltitude,
       peakAltitude,
       stopsCount,
-      checkpointsReached,
       overtimeSeconds,
       singleTabClean,
-      graphSamples,
+      stopMarkers,
       currentZone,
     ]
   );
@@ -343,20 +379,22 @@ export function FocusSessionPage() {
   ]);
 
   const handleFinishFlow = useCallback(() => {
+    const finalOvertime = overtimeSeconds;
     const totalSeconds = finishFlow();
+    const finalZone = finalOvertime >= 60 ? 'momentum_coast' : 'saturated';
     updateSession({
       timeSpentSeconds: totalSeconds,
-      rideTelemetry: buildTelemetrySnapshot('saturated'),
+      rideTelemetry: buildTelemetrySnapshot(finalZone, 100),
     });
     music.stop();
     exitFullscreen();
     navigate('/feedback');
-  }, [finishFlow, updateSession, buildTelemetrySnapshot, music, exitFullscreen, navigate]);
+  }, [overtimeSeconds, finishFlow, updateSession, buildTelemetrySnapshot, music, exitFullscreen, navigate]);
 
   const handleCompletedProceed = useCallback(() => {
     updateSession({
       timeSpentSeconds: FOCUS_DURATION_SECONDS,
-      rideTelemetry: buildTelemetrySnapshot('saturated'),
+      rideTelemetry: buildTelemetrySnapshot('saturated', 100),
     });
     navigate('/feedback');
   }, [updateSession, buildTelemetrySnapshot, navigate]);
@@ -368,13 +406,14 @@ export function FocusSessionPage() {
     flowTrackedRef.current = false;
     hiddenAtRef.current = null;
     prevStatusRef.current = 'idle';
+    prevPointsRef.current = 0;
     setDriftNotice(null);
     setSingleTabClean(true);
+    setRiderAltitude(0);
     setStopsCount(0);
-    setDipOffset(0);
     setPeakAltitude(0);
-    setCheckpointsReached(0);
-    setGraphSamples([{ u: 0, y: sampleMountainY(0), kind: 'climb' }]);
+    setStopMarkers([]);
+    setPointsDelta(0);
     updateSession({ singleTabClean: true, rescueUsed: false, rideTelemetry: null });
     reset();
   }, [music, exitFullscreen, reset, updateSession]);
@@ -382,8 +421,12 @@ export function FocusSessionPage() {
   const handleEndEarly = useCallback(() => {
     const elapsedSeconds =
       status === 'idle' ? 0 : Math.max(1, FOCUS_DURATION_SECONDS - remainingSeconds);
+    const rolledAlt = elapsedSeconds < FOCUS_DURATION_SECONDS
+      ? Math.max(0, Math.round(riderAltitude - 12))
+      : 100;
     const snapshot = buildTelemetrySnapshot(
-      elapsedSeconds < FOCUS_DURATION_SECONDS ? 'downhill' : 'saturated'
+      elapsedSeconds < FOCUS_DURATION_SECONDS ? 'rollback' : 'saturated',
+      rolledAlt
     );
     updateSession({
       timeSpentSeconds: elapsedSeconds,
@@ -392,7 +435,7 @@ export function FocusSessionPage() {
     music.stop();
     exitFullscreen();
     navigate('/feedback');
-  }, [status, remainingSeconds, buildTelemetrySnapshot, updateSession, music, exitFullscreen, navigate]);
+  }, [status, remainingSeconds, riderAltitude, buildTelemetrySnapshot, updateSession, music, exitFullscreen, navigate]);
 
   if (!session.taskText) return null;
 
@@ -403,28 +446,28 @@ export function FocusSessionPage() {
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35 }}
-          className="bg-white border-2 border-navy rounded-3xl p-5 xs:p-6 sm:p-7 shadow-[0_6px_0_#2D3436] space-y-5"
+          className="bg-white border-2 border-black rounded-2xl p-5 xs:p-6 sm:p-7 space-y-5"
         >
           {/* Compact Top Task + Controls Strip */}
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-4 border-b border-navy/10">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-4 border-b-2 border-black/15">
             <div className="space-y-1 min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-widest text-coral-500">
+              <p className="text-[11px] font-bold uppercase tracking-widest text-[#E63946]">
                 {isInFlow
                   ? 'Summit Saturated — Ride your flow state'
                   : status === 'running'
                   ? 'Keep pedaling past the first 60 seconds'
                   : 'Just focus on this one thing'}
               </p>
-              <h1 className="text-lg sm:text-xl font-black text-navy break-words">
+              <h1 className="font-serif text-lg sm:text-xl font-bold text-black break-words">
                 {session.taskText}
               </h1>
               {activeStep && (
-                <div className="inline-flex flex-wrap items-center gap-1.5 mt-1 bg-gold-light border border-navy/25 rounded-xl px-3 py-1 text-xs font-bold text-navy">
+                <div className="inline-flex flex-wrap items-center gap-1.5 mt-1 bg-[#FACC15] border-2 border-black rounded-full px-3.5 py-1 text-xs font-bold text-black">
                   <span>
                     {rescueCount > 0 ? '⚡ 15s rescue:' : 'First step:'} {activeStep}
                   </span>
                   {rescueSource === 'ai' && (
-                    <span className="text-[10px] font-bold uppercase bg-white border border-navy/20 rounded-full px-1.5 py-0.5">
+                    <span className="text-[10px] font-bold uppercase bg-white border border-black rounded-full px-1.5 py-0.5">
                       ✦ AI
                     </span>
                   )}
@@ -438,7 +481,7 @@ export function FocusSessionPage() {
                   type="button"
                   onClick={handleRescueStep}
                   disabled={rescueLoading}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-navy bg-cream hover:bg-gold-light border border-navy/25 rounded-full px-3 py-1.5 transition-all disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-black bg-[#F8F8F8] hover:bg-[#FACC15] border-2 border-black rounded-full px-3.5 py-1.5 transition-colors disabled:opacity-60"
                 >
                   <span>🛟</span>
                   <span>
@@ -453,10 +496,10 @@ export function FocusSessionPage() {
 
               {/* Compact music bar */}
               {flagMusicVariant !== MUSIC_VARIANTS.OFF && (
-                <div className="flex items-center gap-1.5 bg-cream border border-navy/15 rounded-full px-2.5 py-1">
+                <div className="flex items-center gap-1.5 bg-[#F8F8F8] border-2 border-black rounded-full px-2.5 py-1">
                   <span
-                    className={`inline-block w-2 h-2 rounded-full ${
-                      music.isPlaying ? 'bg-mint animate-pulse-soft' : 'bg-navy-muted'
+                    className={`inline-block w-2.5 h-2.5 rounded-full ${
+                      music.isPlaying ? 'bg-[#1D4ED8] animate-pulse-soft' : 'bg-[#E63946]'
                     }`}
                   />
                   {[
@@ -469,10 +512,10 @@ export function FocusSessionPage() {
                       key={mode.id}
                       type="button"
                       onClick={() => handleMusicModeChange(mode.id)}
-                      className={`text-[11px] font-bold px-2 py-0.5 rounded-full transition-all ${
+                      className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full transition-colors ${
                         activeMusicType === mode.id
-                          ? 'bg-gold-light border border-navy text-navy'
-                          : 'text-navy-light hover:text-navy'
+                          ? 'bg-[#FACC15] border border-black text-black'
+                          : 'text-black/75 hover:text-black'
                       }`}
                     >
                       {mode.label}
@@ -499,21 +542,22 @@ export function FocusSessionPage() {
                 initial={{ opacity: 0, y: -8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, height: 0 }}
-                className="bg-sky-light border-2 border-sky-400/50 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3"
+                className="bg-[#1D4ED8] border-2 border-black rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3 text-white"
               >
-                <div className="text-xs sm:text-sm text-navy">
-                  <span className="font-black">
-                    Welcome back ({driftNotice.awaySeconds}s away) — Stop #{stopsCount} logged.
+                <div className="text-xs sm:text-sm">
+                  <span className="font-black text-[#FACC15]">
+                    Welcome back ({driftNotice.awaySeconds}s away
+                    {driftNotice.slippedPercent > 0 ? ` · slid -${driftNotice.slippedPercent}% down climb` : ''}) — Stop #{stopsCount}.
                   </span>{' '}
                   Pedal back uphill from here:{' '}
-                  <span className="font-bold underline decoration-sky-400">
+                  <span className="font-bold underline decoration-[#FACC15]">
                     {activeStep || session.taskText}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setDriftNotice(null)}
-                  className="text-xs font-bold text-navy-light hover:text-navy shrink-0 px-2 py-1 rounded-lg hover:bg-white/60"
+                  className="text-xs font-bold text-black bg-[#FACC15] hover:bg-[#FCD34D] border-2 border-black shrink-0 px-3 py-1 rounded-full"
                 >
                   Got it
                 </button>
@@ -547,16 +591,16 @@ export function FocusSessionPage() {
                 <motion.div
                   initial={{ opacity: 0, scale: 0.96 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  className="w-full bg-mint-light border-2 border-navy rounded-2xl p-4 text-center space-y-2.5"
+                  className="w-full bg-[#1D4ED8] border-2 border-black rounded-2xl p-4 text-center space-y-2.5 text-white"
                 >
-                  <div className="inline-flex items-center gap-2 font-black text-navy text-base">
+                  <div className="inline-flex items-center gap-2 font-serif font-bold text-base">
                     <FlagIcon className="w-5 h-5" />
                     <span>Summit Saturated!</span>
                   </div>
-                  <p className="text-xs text-navy-light">
+                  <p className="text-xs italic text-white/90">
                     Checkpoint reached. Lock in your points on check-in.
                   </p>
-                  <Button variant="mint" size="md" onClick={handleCompletedProceed}>
+                  <Button variant="primary" size="md" onClick={handleCompletedProceed}>
                     Continue to check-in
                   </Button>
                 </motion.div>
@@ -564,7 +608,7 @@ export function FocusSessionPage() {
                 <button
                   type="button"
                   onClick={handleEndEarly}
-                  className="text-xs font-semibold text-navy-light hover:text-navy underline underline-offset-4"
+                  className="text-xs font-bold italic text-black/80 hover:text-black underline underline-offset-4"
                 >
                   End early and check in
                 </button>
@@ -575,12 +619,14 @@ export function FocusSessionPage() {
             {trailEnabled && (
               <div className="lg:col-span-7">
                 <MountainRideGraph
-                  altitude={currentAltitude}
+                  altitude={riderAltitude}
+                  peakAltitude={peakAltitude}
                   zone={currentZone}
                   stopsCount={stopsCount}
                   checkpointsReached={checkpointsReached}
                   points={liveScore.totalPoints}
-                  graphSamples={graphSamples}
+                  pointsDelta={pointsDelta}
+                  stopMarkers={stopMarkers}
                   flowSeconds={overtimeSeconds}
                 />
               </div>

@@ -6,13 +6,13 @@ export function TaskInput({ value, onChange, error, maxLength = 200 }) {
       <div className="flex items-center justify-between">
         <label
           htmlFor="study-task-input"
-          className="block text-sm font-bold text-navy"
+          className="block text-sm font-bold text-black"
         >
           Your study task
         </label>
         <span
-          className={`text-xs font-semibold ${
-            remaining <= 20 ? 'text-coral-500' : 'text-navy-light'
+          className={`text-xs font-bold italic ${
+            remaining <= 20 ? 'text-[#E63946]' : 'text-black/75'
           }`}
         >
           {value.length}/{maxLength}
@@ -27,14 +27,14 @@ export function TaskInput({ value, onChange, error, maxLength = 200 }) {
         placeholder="Example: Study Operating Systems — Memory Management"
         aria-invalid={Boolean(error)}
         aria-describedby={error ? 'task-input-error' : undefined}
-        className={`w-full rounded-2xl border-2 bg-white px-4 py-3 text-base text-navy placeholder:text-navy-muted transition-shadow focus:outline-none focus:ring-4 ${
+        className={`w-full rounded-2xl border-2 bg-[#F8F8F8] px-4 py-3 text-base text-black placeholder:text-black/45 transition-colors focus:bg-white focus:outline-none focus:ring-4 ${
           error
-            ? 'border-coral-500 focus:ring-coral-200'
-            : 'border-navy shadow-[0_3px_0_#2D3436] focus:ring-coral-100'
+            ? 'border-[#E63946] focus:ring-[#E63946]/30'
+            : 'border-black focus:ring-[#1D4ED8]/25'
         }`}
       />
       {error && (
-        <p id="task-input-error" role="alert" className="text-sm font-semibold text-coral-500">
+        <p id="task-input-error" role="alert" className="text-sm font-bold text-[#DC2626]">
           {error}
         </p>
       )}

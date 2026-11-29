@@ -8,7 +8,56 @@ import { EXPERIMENT_EVENTS, FOCUS_DURATION_SECONDS } from '../constants/experime
 import { calculateRideScore, earnTile } from '../services/trailService';
 import { Layout } from '../components/Layout';
 import { FeedbackForm } from '../components/FeedbackForm';
-import { MountainRideGraph } from '../components/MountainRideGraph';
+import { CHECKPOINT_SPECS, MountainRideGraph } from '../components/MountainRideGraph';
+
+function resolveOutcomeTelemetry(telemetry, outcomeId) {
+  if (!outcomeId) {
+    return {
+      altitude: telemetry.altitude,
+      peakAltitude: telemetry.peakAltitude,
+      checkpointsReached: telemetry.checkpointsReached,
+      zone: telemetry.zone,
+    };
+  }
+
+  if (outcomeId === 'got_distracted_or_stuck') {
+    // Decline strictly down the SAME left climb side (never jump across to right side)
+    const rolledAlt = Math.max(0, telemetry.altitude - 25);
+    return {
+      altitude: rolledAlt,
+      peakAltitude: Math.max(telemetry.peakAltitude, telemetry.altitude),
+      checkpointsReached: CHECKPOINT_SPECS.filter((cp) => rolledAlt >= cp.thresholdAlt).length,
+      zone: 'rollback',
+    };
+  }
+
+  if (outcomeId === 'completed_small_task') {
+    const zone = telemetry.overtimeSeconds >= 60 ? 'momentum_coast' : 'saturated';
+    return {
+      altitude: 100,
+      peakAltitude: 100,
+      checkpointsReached: CHECKPOINT_SPECS.length,
+      zone,
+    };
+  }
+
+  // 'made_some_progress' — holds current reached altitude
+  const alt = telemetry.altitude;
+  return {
+    altitude: alt,
+    peakAltitude: Math.max(telemetry.peakAltitude, alt),
+    checkpointsReached:
+      alt >= 100
+        ? CHECKPOINT_SPECS.length
+        : CHECKPOINT_SPECS.filter((cp) => alt >= cp.thresholdAlt).length,
+    zone:
+      telemetry.overtimeSeconds >= 60
+        ? 'momentum_coast'
+        : alt >= 100
+        ? 'saturated'
+        : 'climbing',
+  };
+}
 
 export function FeedbackPage() {
   const navigate = useNavigate();
@@ -35,38 +84,39 @@ export function FeedbackPage() {
         checkpointsReached: session.timeSpentSeconds >= FOCUS_DURATION_SECONDS ? 4 : 1,
         overtimeSeconds: Math.max(0, (session.timeSpentSeconds || 0) - FOCUS_DURATION_SECONDS),
         singleTabClean: session.singleTabClean !== false,
-        graphSamples: [{ u: 0, y: 244, kind: 'climb' }],
+        stopMarkers: [],
         zone: session.timeSpentSeconds >= FOCUS_DURATION_SECONDS ? 'saturated' : 'climbing',
       },
     [session.rideTelemetry, session.timeSpentSeconds, session.singleTabClean]
   );
 
-  // Live preview of final mountain state & points as user picks feedback
+  const previewOutcomeState = useMemo(
+    () => resolveOutcomeTelemetry(telemetry, previewOutcome),
+    [telemetry, previewOutcome]
+  );
+
   const previewScore = useMemo(
     () =>
       calculateRideScore({
-        peakAltitude: telemetry.peakAltitude,
-        checkpointsReached: telemetry.checkpointsReached,
+        altitude: previewOutcomeState.altitude,
+        checkpointsReached: previewOutcomeState.checkpointsReached,
         stopsCount: telemetry.stopsCount,
         overtimeSeconds: telemetry.overtimeSeconds,
         singleTabClean: telemetry.singleTabClean,
         feedbackResponse: previewOutcome,
       }),
-    [telemetry, previewOutcome]
+    [previewOutcomeState, telemetry, previewOutcome]
   );
-
-  const displayZone = previewOutcome
-    ? previewScore.outcomeZone
-    : telemetry.zone;
 
   if (!session.taskText) {
     return null;
   }
 
   const handleFinish = (responseId, note) => {
+    const resolved = resolveOutcomeTelemetry(telemetry, responseId);
     const finalScore = calculateRideScore({
-      peakAltitude: telemetry.peakAltitude,
-      checkpointsReached: telemetry.checkpointsReached,
+      altitude: resolved.altitude,
+      checkpointsReached: resolved.checkpointsReached,
       stopsCount: telemetry.stopsCount,
       overtimeSeconds: telemetry.overtimeSeconds,
       singleTabClean: telemetry.singleTabClean,
@@ -75,7 +125,7 @@ export function FeedbackPage() {
 
     const updatedTelemetry = {
       ...telemetry,
-      zone: finalScore.outcomeZone,
+      ...resolved,
       scoreBreakdown: finalScore,
     };
 
@@ -118,17 +168,17 @@ export function FeedbackPage() {
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35 }}
-        className="bg-white border-2 border-navy rounded-3xl p-5 xs:p-6 sm:p-8 shadow-[0_6px_0_#2D3436] space-y-6"
+        className="bg-white border-2 border-black rounded-2xl p-5 xs:p-6 sm:p-8 space-y-6"
       >
         <div>
-          <span className="inline-block text-xs font-bold uppercase tracking-wider text-navy-light bg-cream border border-navy/15 rounded-full px-3 py-1 mb-3">
+          <span className="inline-block text-xs font-bold uppercase tracking-wider text-white bg-[#1D4ED8] border-2 border-black rounded-full px-3.5 py-1 mb-3">
             Stage 4 · Quick check-in &amp; Final Ride Outcome
           </span>
-          <h1 className="text-2xl sm:text-3xl font-black text-navy tracking-tight">
+          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-black tracking-tight">
             How did that go?
           </h1>
-          <p className="mt-1.5 text-sm sm:text-base text-navy-light">
-            Pick your outcome to lock in your summit finish or downhill descent and earn your session points.
+          <p className="mt-1.5 text-sm sm:text-base italic text-black/80">
+            Pick your outcome to lock in your summit plateau, steady climb, or same-slope rollback and earn session points.
           </p>
         </div>
 
@@ -145,24 +195,27 @@ export function FeedbackPage() {
           {trailEnabled && (
             <div className="lg:col-span-6 space-y-3">
               <MountainRideGraph
-                altitude={telemetry.altitude}
-                zone={displayZone}
+                altitude={previewOutcomeState.altitude}
+                peakAltitude={previewOutcomeState.peakAltitude}
+                zone={previewOutcomeState.zone}
                 stopsCount={telemetry.stopsCount}
-                checkpointsReached={telemetry.checkpointsReached}
+                checkpointsReached={previewOutcomeState.checkpointsReached}
                 points={previewScore.totalPoints}
-                graphSamples={telemetry.graphSamples}
+                stopMarkers={telemetry.stopMarkers || []}
                 flowSeconds={telemetry.overtimeSeconds}
                 compact
               />
-              <div className="bg-cream border border-navy/15 rounded-xl px-4 py-2.5 text-xs text-navy-light flex flex-wrap items-center justify-between gap-2">
-                <span>
-                  {displayZone === 'saturated'
+              <div className="bg-[#F8F8F8] border-2 border-black rounded-full px-4 py-2 text-xs text-black flex flex-wrap items-center justify-between gap-2">
+                <span className="italic font-semibold">
+                  {previewOutcomeState.zone === 'momentum_coast'
+                    ? 'Momentum Coast! Effortless downhill 2× flow bonus'
+                    : previewOutcomeState.zone === 'saturated'
                     ? 'Summit Saturated! (+100 completion bonus)'
-                    : displayZone === 'downhill'
-                    ? 'Rolling downhill from distraction (+15 honest check-in)'
-                    : 'Holding altitude on the ridge (+50 progress bonus)'}
+                    : previewOutcomeState.zone === 'rollback'
+                    ? 'Slid back down climb slope (-25% altitude, +10 honest check-in)'
+                    : 'Holding altitude on the climb (+50 progress bonus)'}
                 </span>
-                <span className="font-black text-navy">
+                <span className="font-black text-[#1D4ED8]">
                   +{previewScore.totalPoints} pts
                 </span>
               </div>

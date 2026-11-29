@@ -11,25 +11,25 @@ export function Button({
   ...props
 }) {
   const baseStyles =
-    'btn-tactile inline-flex items-center justify-center font-bold rounded-2xl transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-coral-300 disabled:opacity-50 disabled:cursor-not-allowed select-none';
+    'btn-tactile inline-flex items-center justify-center font-bold rounded-full transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#1D4ED8] disabled:opacity-50 disabled:cursor-not-allowed select-none';
 
   const variants = {
     primary:
-      'bg-coral-400 hover:bg-coral-500 text-white border-2 border-navy shadow-[0_4px_0_#2D3436] active:shadow-[0_1px_0_#2D3436]',
+      'bg-[#FACC15] hover:bg-[#FCD34D] text-black border-2 border-black',
     secondary:
-      'bg-white hover:bg-cream text-navy border-2 border-navy shadow-[0_4px_0_#2D3436] active:shadow-[0_1px_0_#2D3436]',
+      'bg-white hover:bg-[#F8F8F8] text-black border-2 border-black',
     gold:
-      'bg-gold hover:bg-[#F5CC27] text-navy border-2 border-navy shadow-[0_4px_0_#2D3436] active:shadow-[0_1px_0_#2D3436]',
+      'bg-[#FCD34D] hover:bg-[#FACC15] text-black border-2 border-black',
     mint:
-      'bg-mint hover:bg-[#5BB967] text-navy border-2 border-navy shadow-[0_4px_0_#2D3436] active:shadow-[0_1px_0_#2D3436]',
+      'bg-[#1D4ED8] hover:bg-[#2563EB] text-white border-2 border-black',
     ghost:
-      'bg-transparent hover:bg-navy/5 text-navy-light hover:text-navy border-2 border-transparent',
+      'bg-transparent hover:bg-[#F8F8F8] text-black border-2 border-transparent hover:border-black',
   };
 
   const sizes = {
-    sm: 'px-3 py-1.5 text-sm',
-    md: 'px-5 py-2.5 text-sm sm:px-6 sm:py-3 sm:text-base',
-    lg: 'px-5 py-3 text-base sm:px-8 sm:py-4 sm:text-lg',
+    sm: 'px-4 py-1.5 text-sm',
+    md: 'px-6 py-2.5 text-sm sm:px-7 sm:py-3 sm:text-base',
+    lg: 'px-6 py-3 text-base sm:px-9 sm:py-4 sm:text-lg',
   };
 
   return (
@@ -38,7 +38,7 @@ export function Button({
       disabled={disabled}
       onClick={onClick}
       whileHover={disabled ? undefined : { y: -1 }}
-      whileTap={disabled ? undefined : { y: 2 }}
+      whileTap={disabled ? undefined : { y: 1 }}
       className={`${baseStyles} ${variants[variant]} ${sizes[size]} ${className}`}
       {...props}
     >
